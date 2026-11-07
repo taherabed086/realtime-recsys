@@ -68,12 +68,17 @@ What becomes easier, what becomes harder, what we must remember.
 - Nulls: category_code 31.8%, brand 14.4%, price 0%.
 - Mostly electronics (samsung, apple, xiaomi lead purchases).
 
+### Facts found in phase 2 (clean data: 42,349,874 events)
+- Returning users by fixed calendar week (days 1-7, 8-14, ...): 31% in week 2, 44% in week 3, 51% in week 4. Week 5 has only 3 days.
+- Test period = days 25-31, train period = days 1-24. The test unit is the session (decision 0010): 1,281,400 sessions with 2+ events, 408,225 from new visitors and 873,175 from returning ones.
+- 181,586 of them have a cart or purchase after the first event, 129,468 have a purchase after the first event.
+
 ## Phases (strict order)
 
-0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. <- current phase
-1. **Data:** CSV to Parquet, cleaning (duplicates, zero prices).
-2. **EDA:** user activity distribution, returning users across weeks, size of the real test set.
-3. **Split and evaluation:** temporal split (no future data in training), Recall@10, NDCG@10, tested with pytest on hand-computed cases.
+0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. Done.
+1. **Data:** CSV to Parquet, cleaning (duplicates, zero prices). Done.
+2. **EDA:** user activity distribution, returning users across weeks, size of the real test set. Done.
+3. **Split and evaluation:** temporal split (no future data in training), Recall@10, NDCG@10, tested with pytest on hand-computed cases. <- current phase
 4. **Baselines:** recent popularity, "viewed together" co-visitation. These are the numbers to beat.
 5. **Candidate retrieval:** ALS (weighted view < cart < purchase), then two-tower in PyTorch only if it beats ALS; FAISS index.
 6. **Ranking:** LightGBM with features computed by shared code in `realtime_recsys/` (avoid training-serving skew).
