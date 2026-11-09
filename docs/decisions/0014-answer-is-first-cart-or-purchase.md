@@ -1,6 +1,6 @@
 # 0014: The answer of a test session is only its first cart or purchase
 
-- Status: accepted
+- Status: superseded by 0015 (the answer rule stays; the input rule changed)
 - Date: 2026-11-09
 
 ## Problem

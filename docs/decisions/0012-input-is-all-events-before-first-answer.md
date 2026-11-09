@@ -1,6 +1,6 @@
 # 0012: The model input is all events before the first cart or purchase
 
-- Status: accepted
+- Status: superseded by 0015
 - Date: 2026-11-07
 
 ## Problem

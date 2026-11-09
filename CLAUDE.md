@@ -73,6 +73,11 @@ What becomes easier, what becomes harder, what we must remember.
 - Test period = days 25-31, train period = days 1-24. The test unit is the session (decision 0010): 1,281,400 sessions with 2+ events, 408,225 from new visitors and 873,175 from returning ones.
 - 181,586 of them have a cart or purchase after the first event, 129,468 have a purchase after the first event.
 
+### Facts found in phase 3
+- Temporal split (decision 0013): train days 1-17, validation days 18-24, test days 25-31. Code in `realtime_recsys/split.py`; metrics in `realtime_recsys/metrics.py`.
+- Test case (decisions 0011, 0014, 0015): a session; the answer is the product of its first cart or purchase; the input is every event before the first event on that product.
+- On validation days, 99.88% of the answers were already viewed before the cart, so the input must stop before the first touch of the answer product. 83,288 of 231,237 sessions with an answer remain.
+
 ## Phases (strict order)
 
 0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. Done.
