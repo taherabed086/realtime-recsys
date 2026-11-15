@@ -77,6 +77,8 @@ What becomes easier, what becomes harder, what we must remember.
 - Temporal split (decision 0013): train days 1-17, validation days 18-24, test days 25-31. Code in `realtime_recsys/split.py`; metrics in `realtime_recsys/metrics.py`.
 - Test case (decisions 0011, 0014, 0015): a session; the answer is the product of its first cart or purchase; the input is every event before the first event on that product.
 - On validation days, 99.88% of the answers were already viewed before the cart, so the input must stop before the first touch of the answer product. 83,288 of 231,237 sessions with an answer remain.
+- Test cases are built by `build_cases` in `realtime_recsys/cases.py`. Test days: 64,838 cases; validation days: 83,288 cases.
+- Input length is similar in both: median 2 products, mean about 4.1; 36% (test) and 36.7% (validation) of the cases have only 1 product.
 
 ## Phases (strict order)
 
