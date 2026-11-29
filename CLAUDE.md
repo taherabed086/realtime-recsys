@@ -83,6 +83,7 @@ What becomes easier, what becomes harder, what we must remember.
 ### Facts found in phase 4
 - Popularity baseline (decision 0017: all events, all train days), on validation: Recall@10 = 0.0966, NDCG@10 = 0.0483. Code in `realtime_recsys/baselines.py` and `realtime_recsys/evaluate.py`.
 - Counting only the last 1, 3 or 7 days, or only some event types, changed Recall@10 by at most 0.0003.
+- With input products removed (decision 0018), on validation (Recall@10 / NDCG@10): popularity 0.0995 / 0.0512; item-CF 0.4242 / 0.2378 (code in `realtime_recsys/item_cf.py`). item-CF is the number to beat.
 
 ## Phases (strict order)
 
@@ -90,7 +91,7 @@ What becomes easier, what becomes harder, what we must remember.
 1. **Data:** CSV to Parquet, cleaning (duplicates, zero prices). Done.
 2. **EDA:** user activity distribution, returning users across weeks, size of the real test set. Done.
 3. **Split and evaluation:** temporal split (no future data in training), Recall@10, NDCG@10, tested with pytest on hand-computed cases. Done.
-4. **Baselines:** recent popularity, "viewed together" co-visitation. These are the numbers to beat. <- current phase
+4. **Baselines:** popularity and item-based collaborative filtering (item-CF). These are the numbers to beat. <- current phase
 5. **Candidate retrieval:** ALS (weighted view < cart < purchase), then two-tower in PyTorch only if it beats ALS; FAISS index.
 6. **Ranking:** LightGBM with features computed by shared code in `realtime_recsys/` (avoid training-serving skew).
 7. **Rules, full evaluation, ablations, error analysis.** All experiments tracked in MLflow.

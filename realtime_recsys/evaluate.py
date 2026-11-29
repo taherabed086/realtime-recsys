@@ -1,6 +1,24 @@
 from realtime_recsys.metrics import ndcg_at_k, recall_at_k
 
 
+def evaluate(cases, recommend_for, k=10):
+    """Average Recall@k and NDCG@k when each case gets its own recommendations.
+
+    cases needs the columns input_items and answer.
+    recommend_for is a function: it takes the input items and returns a list of product ids.
+    Returns a dict: {"recall": ..., "ndcg": ...}.
+    """
+    recalls = []
+    ndcgs = []
+
+    for input_items, answer in cases.select("input_items", "answer").iter_rows():
+        recommended = recommend_for(input_items)
+        recalls.append(recall_at_k(recommended, [answer], k))
+        ndcgs.append(ndcg_at_k(recommended, [answer], k))
+
+    return {"recall": sum(recalls) / len(recalls), "ndcg": sum(ndcgs) / len(ndcgs)}
+
+
 def evaluate_fixed_list(cases, recommended, k=10):
     """Average Recall@k and NDCG@k when every case gets the same recommended list.
 
