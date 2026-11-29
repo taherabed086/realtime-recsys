@@ -85,8 +85,8 @@ What becomes easier, what becomes harder, what we must remember.
 0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. Done.
 1. **Data:** CSV to Parquet, cleaning (duplicates, zero prices). Done.
 2. **EDA:** user activity distribution, returning users across weeks, size of the real test set. Done.
-3. **Split and evaluation:** temporal split (no future data in training), Recall@10, NDCG@10, tested with pytest on hand-computed cases. <- current phase
-4. **Baselines:** recent popularity, "viewed together" co-visitation. These are the numbers to beat.
+3. **Split and evaluation:** temporal split (no future data in training), Recall@10, NDCG@10, tested with pytest on hand-computed cases. Done.
+4. **Baselines:** recent popularity, "viewed together" co-visitation. These are the numbers to beat. <- current phase
 5. **Candidate retrieval:** ALS (weighted view < cart < purchase), then two-tower in PyTorch only if it beats ALS; FAISS index.
 6. **Ranking:** LightGBM with features computed by shared code in `realtime_recsys/` (avoid training-serving skew).
 7. **Rules, full evaluation, ablations, error analysis.** All experiments tracked in MLflow.
