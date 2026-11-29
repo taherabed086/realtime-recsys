@@ -80,6 +80,10 @@ What becomes easier, what becomes harder, what we must remember.
 - Test cases are built by `build_cases` in `realtime_recsys/cases.py`. Test days: 64,838 cases; validation days: 83,288 cases.
 - Input length is similar in both: median 2 products, mean about 4.1; 36% (test) and 36.7% (validation) of the cases have only 1 product.
 
+### Facts found in phase 4
+- Popularity baseline (decision 0017: all events, all train days), on validation: Recall@10 = 0.0966, NDCG@10 = 0.0483. Code in `realtime_recsys/baselines.py` and `realtime_recsys/evaluate.py`.
+- Counting only the last 1, 3 or 7 days, or only some event types, changed Recall@10 by at most 0.0003.
+
 ## Phases (strict order)
 
 0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. Done.

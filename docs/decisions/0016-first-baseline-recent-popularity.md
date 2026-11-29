@@ -1,6 +1,6 @@
 # 0016: The first baseline is recent popularity, the second is co-visitation
 
-- Status: accepted
+- Status: accepted; the "recent days" part is superseded by 0017
 - Date: 2026-11-15
 
 ## Problem
