@@ -91,7 +91,7 @@ What becomes easier, what becomes harder, what we must remember.
 1. **Data:** CSV to Parquet, cleaning (duplicates, zero prices). Done.
 2. **EDA:** user activity distribution, returning users across weeks, size of the real test set. Done.
 3. **Split and evaluation:** temporal split (no future data in training), Recall@10, NDCG@10, tested with pytest on hand-computed cases. Done.
-4. **Baselines:** popularity and item-based collaborative filtering (item-CF). These are the numbers to beat. Done. Deferred to phase 7: results for purchase-only answers (promised in decision 0011), new versus returning visitors, and the failure analysis (recall by input length, answers missing from train, coverage, share of the top 100 products) in a future decision 0019.
+4. **Baselines:** popularity and item-based collaborative filtering (item-CF). These are the numbers to beat. Done. Deferred to phase 7: results for purchase-only answers (promised in decision 0011), new versus returning visitors, and the failure analysis (recall by input length, answers missing from train, coverage, share of the top 100 products) in a future decision.
 5. **Candidate retrieval:** ALS (weighted view < cart < purchase), then two-tower in PyTorch only if it beats ALS; FAISS index. <- current phase
 6. **Ranking:** LightGBM with features computed by shared code in `realtime_recsys/` (avoid training-serving skew).
 7. **Rules, full evaluation, ablations, error analysis.** All experiments tracked in MLflow.
