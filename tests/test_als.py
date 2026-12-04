@@ -1,6 +1,7 @@
+import numpy as np
 import polars as pl
 
-from realtime_recsys.als import build_interactions
+from realtime_recsys.als import build_interactions, visitor_recommender
 
 
 def make_events(rows):
@@ -55,3 +56,21 @@ def test_custom_weights_are_used():
     matrix, _ = build_interactions(events, weights={"view": 1, "cart": 1, "purchase": 1})
 
     assert matrix.toarray().tolist() == [[1, 1]]
+
+
+def test_visitor_is_placed_at_the_mean_of_his_products():
+    # products 10 and 20 point the same way, 30 is at a right angle, 40 is opposite.
+    vectors = np.array([[1.0, 0.0], [0.9, 0.1], [0.0, 1.0], [-1.0, 0.0]])
+    recommend_for = visitor_recommender(vectors, np.array([10, 20, 30, 40]), popular=[], k=3)
+
+    assert recommend_for([10]) == [20, 30, 40]
+
+
+def test_unknown_products_are_ignored_and_popular_fills_the_rest():
+    vectors = np.array([[1.0, 0.0], [0.0, 1.0]])
+    recommend_for = visitor_recommender(vectors, np.array([10, 20]), popular=[99, 10, 20, 77], k=3)
+
+    # nothing is known about 555, so the answer is the popular list without the input
+    assert recommend_for([555]) == [99, 10, 20]
+    # 10 is known: 20 comes from the model, then 99 and 77 from the popular list
+    assert recommend_for([10]) == [20, 99, 77]

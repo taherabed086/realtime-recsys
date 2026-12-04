@@ -1,5 +1,7 @@
 """ALS model setup (decision 0019)."""
 
+from implicit.als import AlternatingLeastSquares
+import numpy as np
 import polars as pl
 from scipy.sparse import csr_matrix
 
@@ -41,3 +43,53 @@ def build_interactions(events, weights=None):
         shape=shape,
     )
     return matrix, product_ids.to_numpy()
+
+
+def train_als(matrix, factors=64, iterations=15, seed=42, regularization=0.01):
+    """Train ALS on the session x product matrix.
+
+    Returns the vectors of the products: one row per column of the matrix.
+    """
+    model = AlternatingLeastSquares(
+        factors=factors,
+        iterations=iterations,
+        regularization=regularization,
+        random_state=seed,
+        use_gpu=False,
+    )
+    model.fit(matrix)
+    return np.asarray(model.item_factors)
+
+
+def visitor_recommender(item_vectors, product_ids, popular, k=10, cosine=True):
+    """A function: input product ids -> k product ids, using the mean of their vectors.
+
+    cosine=True: vectors are scaled to length 1, so the closeness is the angle between them.
+    cosine=False: the vectors are used as they are (dot product), so long vectors score higher.
+    Input products are never recommended. Products unknown to the model are ignored.
+    If no input product is known, or places are left, they are filled from the popular list.
+    """
+    lengths = np.linalg.norm(item_vectors, axis=1, keepdims=True)
+    unit = item_vectors / np.maximum(lengths, 1e-12) if cosine else item_vectors
+    column_of = {int(product): column for column, product in enumerate(product_ids)}
+
+    def recommend_for(input_items):
+        columns = sorted({column_of[p] for p in input_items if p in column_of})
+        result = []
+        if columns:
+            visitor = unit[columns].mean(axis=0)
+            scores = unit @ visitor
+            scores[columns] = -np.inf  # never recommend what the visitor already saw
+            best = np.argpartition(-scores, min(k, len(scores) - 1))[:k]
+            best = best[np.argsort(-scores[best])]
+            result = [int(product_ids[c]) for c in best if np.isfinite(scores[c])]
+
+        seen = set(input_items)
+        for product in popular:
+            if len(result) >= k:
+                break
+            if product not in seen and product not in result:
+                result.append(product)
+        return result[:k]
+
+    return recommend_for

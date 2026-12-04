@@ -27,7 +27,18 @@ what a row of the interaction table is, how events are weighted, and how we vali
 1. One temporal split (train 1-17, validation 18-24): 83,288 validation cases; fast.
 2. Rolling temporal folds: more stable numbers; each fold needs a new training. Random cross-validation is not used: it would let the model learn from later days.
 
+### Where is the visitor?
+1. The mean of the vectors of the viewed products: simplest, fast, fits one FAISS query; all products count the same.
+2. Solve the ALS equation for the visitor with the weights of the events: more exact; slower on every request and more complex.
+3. Neighbors of each viewed product, then add them: close to item-CF; no single visitor vector, so it does not fit FAISS.
+
+### Number of factors (numbers per product)
+1. 64: a common starting value; fast.
+2. Tune several values on validation: measured; longer.
+
 ## Decision
+5. The visitor vector is the mean of the vectors of the products in the input (option 1).
+6. 64 factors, not tuned yet.
 1. `implicit`.
 2. A row is a session.
 3. view 1, cart 3, purchase 5. Equal weights are tried for comparison; tuning is opened if the difference is large.
@@ -39,4 +50,4 @@ Each is the simplest option that answers the question. PyTorch is kept for the t
 ## Consequences
 ALS must beat item-CF on validation: Recall@10 = 0.4242, NDCG@10 = 0.2378 (decision 0018).
 Training uses days 1-17 only.
-Not decided yet: how the visitor vector is built from the input items at request time, and the number of factors.
+Option 2 for the visitor vector can be measured later.
