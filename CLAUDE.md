@@ -59,7 +59,7 @@ What becomes easier, what becomes harder, what we must remember.
 - A visitor clicks products in a demo store (Streamlit). The UI calls a separate recommendation API (FastAPI), which returns 10 recommendations that update after every click.
 - The visitor's representation is computed at request time from their most recent events (kept in Redis), not stored in advance. This is what makes it real-time.
 - Two stages: fast candidate retrieval (item embeddings + FAISS, ~300 candidates) then precise ranking (LightGBM) then simple business rules.
-- Training happens locally (GPU: RTX 5060 Ti 16GB). Only serving runs in the cloud (budget about $25).
+- Training happens locally (GPU: RTX 5070 on the desktop PC; the laptop has no usable GPU for training). Only serving runs in the cloud (budget about $25).
 
 ### Facts already found in EDA (October 2019)
 - 42,448,764 events; 3,022,290 users; 9,244,421 sessions; 166,794 products.
@@ -84,6 +84,10 @@ What becomes easier, what becomes harder, what we must remember.
 - Popularity baseline (decision 0017: all events, all train days), on validation: Recall@10 = 0.0966, NDCG@10 = 0.0483. Code in `realtime_recsys/baselines.py` and `realtime_recsys/evaluate.py`.
 - Counting only the last 1, 3 or 7 days, or only some event types, changed Recall@10 by at most 0.0003.
 - With input products removed (decision 0018), on validation (Recall@10 / NDCG@10): popularity 0.0995 / 0.0512; item-CF 0.4242 / 0.2378 (code in `realtime_recsys/item_cf.py`). item-CF is the number to beat.
+
+### Facts found in phase 5
+- ALS (decisions 0019, 0020) did not beat item-CF: best Recall@10 = 0.2888 on a 20,000-case sample, against 0.4222 for item-CF on the same cases. Recall@300: ALS 0.612, item-CF 0.843.
+- Fixed ALS settings: cells clipped at 9, 128 factors, regularization 0.1, dot product closeness. Next method: two-tower network in PyTorch (written by the student), goal Recall@10 above 0.4242.
 
 ## Phases (strict order)
 

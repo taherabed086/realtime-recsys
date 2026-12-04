@@ -74,3 +74,13 @@ def test_unknown_products_are_ignored_and_popular_fills_the_rest():
     assert recommend_for([555]) == [99, 10, 20]
     # 10 is known: 20 comes from the model, then 99 and 77 from the popular list
     assert recommend_for([10]) == [20, 99, 77]
+
+
+def test_cells_are_clipped_at_max_weight():
+    events = make_events([("s1", "view", 1)] * 20)
+
+    clipped, _ = build_interactions(events)
+    unclipped, _ = build_interactions(events, max_weight=None)
+
+    assert clipped.toarray().tolist() == [[9]]
+    assert unclipped.toarray().tolist() == [[20]]

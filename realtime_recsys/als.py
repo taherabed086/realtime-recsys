@@ -9,11 +9,12 @@ from scipy.sparse import csr_matrix
 EVENT_WEIGHTS = {"view": 1, "cart": 3, "purchase": 5}
 
 
-def build_interactions(events, weights=None):
+def build_interactions(events, weights=None, max_weight=9):
     """The table of the model: one row per session, one column per product.
 
     events needs the columns user_session, event_type and product_id.
-    The value of a cell is the sum of the weights of the events of that session on that product.
+    The value of a cell is the sum of the weights of the events of that session on that product,
+    but never more than max_weight (decision 0020: huge cells hurt; None keeps them).
     Returns (matrix, product_ids): matrix[row, column] is a sparse table, and
     product_ids[column] is the product id of that column.
     """
@@ -42,10 +43,12 @@ def build_interactions(events, weights=None):
         (totals["weight"].to_numpy(), (totals["row"].to_numpy(), totals["column"].to_numpy())),
         shape=shape,
     )
+    if max_weight is not None:
+        matrix.data = np.minimum(matrix.data, max_weight)
     return matrix, product_ids.to_numpy()
 
 
-def train_als(matrix, factors=64, iterations=15, seed=42, regularization=0.01):
+def train_als(matrix, factors=128, iterations=15, seed=42, regularization=0.1):
     """Train ALS on the session x product matrix.
 
     Returns the vectors of the products: one row per column of the matrix.
@@ -61,7 +64,7 @@ def train_als(matrix, factors=64, iterations=15, seed=42, regularization=0.01):
     return np.asarray(model.item_factors)
 
 
-def visitor_recommender(item_vectors, product_ids, popular, k=10, cosine=True):
+def visitor_recommender(item_vectors, product_ids, popular, k=10, cosine=False):
     """A function: input product ids -> k product ids, using the mean of their vectors.
 
     cosine=True: vectors are scaled to length 1, so the closeness is the angle between them.

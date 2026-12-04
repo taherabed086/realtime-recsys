@@ -1,6 +1,6 @@
 # 0019: How the ALS model is set up
 
-- Status: accepted
+- Status: accepted; the weights, the number of factors and the closeness measure are updated by 0020
 - Date: 2026-12-03
 
 ## Problem
