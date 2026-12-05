@@ -20,6 +20,7 @@ dependencies = [
     "loguru",
     "polars>=2.1.0",
     "python-dotenv",
+    "torch>=2.14.1",
     "tqdm",
     "typer",
 ]
@@ -37,6 +38,16 @@ extend-select = ["I"]  # Add import sorting
 [tool.ruff.lint.isort]
 known-first-party = ["realtime_recsys"]
 force-sort-within-sections = true
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
 
 [dependency-groups]
 dev = [
