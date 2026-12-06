@@ -92,7 +92,7 @@ What becomes easier, what becomes harder, what we must remember.
 - Retriever goal (decision 0022): a retriever is measured by Recall@300 on pure lists (no popular filler); the ranker can only rank what it receives. Code in `realtime_recsys/run_candidate_analysis.py` (20,000 validation cases, seed 42; reproducible since `build_cases` returns rows sorted by session).
 - item-CF is the retriever, with 500 neighbors per product: pure Recall@300 = 0.8385 (with 100 neighbors: 0.7898 pure, 0.8399 filled). At the same budget of 497 products, item-CF alone 0.8590 beats item-CF 300 + ALS 197 0.8567, so ALS is not a retriever. No FAISS for now.
 - 47.6% of validation cases have 1 distinct input product (36.7% have 1 event). Only 0.49% of the answers never appear in train. item-CF Recall@10 falls from 0.45 (1 product) to 0.33 (4+) while Recall@300 stays about 0.84.
-- Next: two-tower in PyTorch (written by the student). It enters the system only if it adds value in the same-budget test (item-CF 300 + two-tower, against item-CF alone with the same number of products).
+- Two-tower is delayed until after the ranker (decision 0023): the largest gap is ordering the 300 (Recall@10 0.420 against Recall@300 0.839). When built (by the student), it enters the system only if it adds value in the same-budget test (item-CF 300 + two-tower 197 must beat 0.8590 Recall@497).
 
 ## Phases (strict order)
 
@@ -101,7 +101,7 @@ What becomes easier, what becomes harder, what we must remember.
 2. **EDA:** user activity distribution, returning users across weeks, size of the real test set. Done.
 3. **Split and evaluation:** temporal split (no future data in training), Recall@10, NDCG@10, tested with pytest on hand-computed cases. Done.
 4. **Baselines:** popularity and item-based collaborative filtering (item-CF). These are the numbers to beat. Done. Deferred to phase 7: results for purchase-only answers (promised in decision 0011), new versus returning visitors, and the failure analysis (recall by input length, answers missing from train, coverage, share of the top 100 products) in a future decision.
-5. **Candidate retrieval:** measured by Recall@300 (decision 0022). ALS tried and rejected; item-CF (500 neighbors) is the retriever. Two-tower in PyTorch next, kept only if it adds value at the same budget; FAISS only if a vector model enters the system. <- current phase
+5. **Candidate retrieval:** measured by Recall@300 (decision 0022). ALS tried and rejected; item-CF (500 neighbors) is the retriever. Two-tower delayed until after the ranker (decision 0023), kept only if it adds value at the same budget; FAISS only if a vector model enters the system. <- current phase
 6. **Ranking:** LightGBM with features computed by shared code in `realtime_recsys/` (avoid training-serving skew).
 7. **Rules, full evaluation, ablations, error analysis.** All experiments tracked in MLflow.
 8. **Serving:** FastAPI + Redis + Docker.
