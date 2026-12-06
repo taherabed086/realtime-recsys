@@ -12,6 +12,7 @@ import statistics
 
 import polars as pl
 
+from realtime_recsys.als import build_interactions, train_als, visitor_recommender
 from realtime_recsys.baselines import popular_items
 from realtime_recsys.cases import build_cases
 from realtime_recsys.config import PROCESSED_DATA_DIR
@@ -68,7 +69,54 @@ def main():
         print(f"Recall@300 pure (similarity only): {sum(hits_pure) / n:.4f}")
         print(f"Recall@300 filled (as today):      {sum(hits_filled) / n:.4f}")
         print(f"Recall@10 filled:                  {sum(hits_filled_10) / n:.4f}")
-        del neighbors
+
+    # The loop ends with top_n = 500 (the largest table): the budget test uses it.
+    budget_test(train, cases, neighbors)
+
+
+def budget_test(train, cases, neighbors, budget=497, n_cf=300):
+    """Same number of products: item-CF alone, or item-CF followed by ALS (no filler).
+
+    A: the first `budget` products of pure item-CF.
+    B: the first `n_cf` products of pure item-CF, then ALS products not already in them,
+       until `budget` products.
+    """
+    # Step 1: train ALS on the train days with the fixed settings (decision 0020).
+    matrix, product_ids = build_interactions(train)
+    item_vectors = train_als(matrix)
+    del matrix
+    als_for = visitor_recommender(item_vectors, product_ids, [], k=budget)
+
+    rows = {"cf_300": [], "als_300": [], "cf_budget": [], "cf_then_als": [], "only_als": []}
+    size_cf, size_mix = [], []
+    for input_items, answer in cases.select("input_items", "answer").iter_rows():
+        cf = recommend(input_items, neighbors, [], k=budget)
+        als = als_for(input_items)
+        first = cf[:n_cf]
+        in_first = set(first)
+        extra = [p for p in als if p not in in_first][: budget - len(first)]
+        mix = first + extra
+
+        rows["cf_300"].append(answer in first)
+        rows["als_300"].append(answer in als[:n_cf])
+        rows["cf_budget"].append(answer in cf)
+        rows["cf_then_als"].append(answer in mix)
+        rows["only_als"].append(answer in extra)
+        size_cf.append(len(cf))
+        size_mix.append(len(mix))
+
+    n = cases.height
+    print(f"\n=== same budget: {budget} products, no filler ===")
+    print(f"Recall@300 pure item-CF (top_n 500):        {sum(rows['cf_300']) / n:.4f}")
+    print(f"Recall@300 pure ALS:                        {sum(rows['als_300']) / n:.4f}")
+    print(f"A: Recall@{budget} pure item-CF:              {sum(rows['cf_budget']) / n:.4f}")
+    print(f"B: Recall@{budget} item-CF 300 + ALS:         {sum(rows['cf_then_als']) / n:.4f}")
+    print(f"   found only by the ALS part of B:         {sum(rows['only_als']) / n:.4f}")
+    print(f"mean list size A: {statistics.mean(size_cf):.1f}, B: {statistics.mean(size_mix):.1f}")
+    print(
+        f"share of cases where A has fewer than {budget}: "
+        f"{sum(s < budget for s in size_cf) / n:.4f}"
+    )
 
 
 if __name__ == "__main__":
