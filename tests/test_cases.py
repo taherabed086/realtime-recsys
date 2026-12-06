@@ -91,3 +91,18 @@ def test_sessions_mixed_in_the_table_are_kept_apart():
         {"user_session": "s1", "input_items": [1], "answer": 2},
         {"user_session": "s2", "input_items": [7], "answer": 8},
     ]
+
+
+def test_cases_come_sorted_by_session_on_every_run():
+    # Many sessions, given in reverse order: the result must always be s000, s001, ...
+    rows = []
+    for i in reversed(range(200)):
+        session = f"s{i:03d}"
+        rows += [(session, "view", i), (session, "view", 1000 + i), (session, "cart", 2000 + i)]
+    events = make_events(rows)
+
+    expected = [f"s{i:03d}" for i in range(200)]
+    for _ in range(5):
+        cases = build_cases(events)
+        assert cases["user_session"].to_list() == expected
+        assert cases["input_items"].to_list()[0] == [0, 1000]

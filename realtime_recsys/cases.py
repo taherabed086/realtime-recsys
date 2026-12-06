@@ -6,7 +6,7 @@ def build_cases(events):
 
     events needs the columns user_session, event_type, product_id, and its rows
     must be in time order (as they are after split_by_day).
-    Returns the columns user_session, input_items, answer.
+    Returns the columns user_session, input_items, answer, sorted by user_session.
     """
     # Step 1: number the events inside each session: 0, 1, 2, ... (pandas: groupby(...).cumcount())
     events = events.with_columns(pos=pl.int_range(pl.len()).over("user_session"))
@@ -29,9 +29,12 @@ def build_cases(events):
     # A session whose first touch is at position 0 has no rows left, so it disappears here.
     with_touch = with_answer.join(first_touch, on="user_session")
     before_touch = with_touch.filter(pl.col("pos") < pl.col("first_touch"))
+    # The products keep their time order (pos), so the last one is the most recent.
     cases = before_touch.group_by("user_session").agg(
-        pl.col("product_id").alias("input_items"),
+        pl.col("product_id").sort_by("pos").alias("input_items"),
         pl.col("answer").first(),
     )
 
-    return cases
+    # group_by gives the sessions in a random order. A fixed order makes sample(seed=...)
+    # pick the same cases on every run.
+    return cases.sort("user_session")
