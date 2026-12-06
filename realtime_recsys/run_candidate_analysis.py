@@ -24,6 +24,7 @@ SAMPLE_SIZE = 20_000
 SEED = 42
 N_CANDIDATES = 300
 TOP_N_VALUES = [100, 500]
+BUDGET = 497
 
 
 def main():
@@ -70,23 +71,25 @@ def main():
         print(f"Recall@300 filled (as today):      {sum(hits_filled) / n:.4f}")
         print(f"Recall@10 filled:                  {sum(hits_filled_10) / n:.4f}")
 
-    # The loop ends with top_n = 500 (the largest table): the budget test uses it.
-    budget_test(train, cases, neighbors)
+    # Step 4: train ALS once on the train days with the fixed settings (decision 0020).
+    matrix, product_ids = build_interactions(train)
+    item_vectors = train_als(matrix)
+    del matrix
+    als_for = visitor_recommender(item_vectors, product_ids, [], k=BUDGET)
+
+    # The loop ends with top_n = 500 (the largest table): the next analyses use it.
+    budget_test(cases, neighbors, als_for)
+    length_analysis(train, cases, neighbors, als_for)
 
 
-def budget_test(train, cases, neighbors, budget=497, n_cf=300):
+def budget_test(cases, neighbors, als_for, budget=BUDGET, n_cf=N_CANDIDATES):
     """Same number of products: item-CF alone, or item-CF followed by ALS (no filler).
 
     A: the first `budget` products of pure item-CF.
     B: the first `n_cf` products of pure item-CF, then ALS products not already in them,
        until `budget` products.
+    als_for must return at least `budget` products.
     """
-    # Step 1: train ALS on the train days with the fixed settings (decision 0020).
-    matrix, product_ids = build_interactions(train)
-    item_vectors = train_als(matrix)
-    del matrix
-    als_for = visitor_recommender(item_vectors, product_ids, [], k=budget)
-
     rows = {"cf_300": [], "als_300": [], "cf_budget": [], "cf_then_als": [], "only_als": []}
     size_cf, size_mix = [], []
     for input_items, answer in cases.select("input_items", "answer").iter_rows():
@@ -116,6 +119,58 @@ def budget_test(train, cases, neighbors, budget=497, n_cf=300):
     print(
         f"share of cases where A has fewer than {budget}: "
         f"{sum(s < budget for s in size_cf) / n:.4f}"
+    )
+
+
+def length_group(input_items):
+    """1, 2, 3 or 4+: the number of distinct products in the input."""
+    n = len(set(input_items))
+    return str(n) if n < 4 else "4+"
+
+
+def length_analysis(train, cases, neighbors, als_for):
+    """Recall@10 and Recall@300 of pure item-CF and pure ALS, by input length.
+
+    Also: the share of cases whose answer never appears in the train days.
+    No retriever built from train can find such an answer.
+    """
+    train_items = set(train["product_id"].unique().to_list())
+
+    groups = {}
+    for input_items, answer in cases.select("input_items", "answer").iter_rows():
+        cf = recommend(input_items, neighbors, [], k=N_CANDIDATES)
+        als = als_for(input_items)[:N_CANDIDATES]
+        row = groups.setdefault(length_group(input_items), [0, 0, 0, 0, 0, 0])
+        row[0] += 1
+        row[1] += answer in cf[:10]
+        row[2] += answer in cf
+        row[3] += answer in als[:10]
+        row[4] += answer in als
+        row[5] += answer not in train_items
+
+    n = cases.height
+    print("\n=== by input length (distinct products), pure lists ===")
+    print(
+        f"{'length':>6} {'cases':>6} {'share':>6} {'CF@10':>6} {'CF@300':>7} "
+        f"{'ALS@10':>7} {'ALS@300':>8} {'ans not in train':>17}"
+    )
+    total = [0] * 6
+    for name in ["1", "2", "3", "4+"]:
+        row = groups.get(name, [0] * 6)
+        total = [t + r for t, r in zip(total, row)]
+        c = row[0]
+        print(
+            f"{name:>6} {c:>6} {c / n:>6.3f} {row[1] / c:>6.4f} {row[2] / c:>7.4f} "
+            f"{row[3] / c:>7.4f} {row[4] / c:>8.4f} {row[5] / c:>17.4f}"
+        )
+    print(
+        f"{'all':>6} {n:>6} {1:>6.3f} {total[1] / n:>6.4f} {total[2] / n:>7.4f} "
+        f"{total[3] / n:>7.4f} {total[4] / n:>8.4f} {total[5] / n:>17.4f}"
+    )
+    known = n - total[5]
+    print(
+        f"cases whose answer is in train: {known} ({known / n:.4f}); "
+        f"item-CF Recall@300 on them: {total[2] / known:.4f}"
     )
 
 
