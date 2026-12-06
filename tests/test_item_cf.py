@@ -2,7 +2,7 @@ import polars as pl
 from pytest import approx
 
 from realtime_recsys.evaluate import evaluate
-from realtime_recsys.item_cf import item_similarity, recommend, to_neighbors
+from realtime_recsys.item_cf import candidates, item_similarity, recommend, to_neighbors
 
 # s1: products 1, 2, 1.  s2: 1, 2.  s3: 1, 3.
 # sessions per product: 1 -> 3, 2 -> 2, 3 -> 1
@@ -55,6 +55,17 @@ def test_neighbors_from_the_table_are_used():
     neighbors = to_neighbors(item_similarity(EVENTS))
 
     assert recommend([1], neighbors, popular=[], k=2) == [2, 3]
+
+
+def test_candidates_come_only_from_similarity_and_may_be_short():
+    neighbors = {1: [(2, 0.9), (5, 0.1)]}
+
+    # only 5 is a real candidate (2 is in the input); nothing is added to reach k
+    assert candidates([1, 2], neighbors, k=300) == [5]
+
+
+def test_candidates_of_an_unknown_product_are_empty():
+    assert candidates([42], {1: [(2, 0.9)]}) == []
 
 
 def test_evaluate_gives_each_case_its_own_list():

@@ -2,8 +2,12 @@
 
 import polars as pl
 
+# The retriever settings of decision 0022.
+N_NEIGHBORS = 500  # neighbors kept for each product
+N_CANDIDATES = 300  # candidates given to the ranker
 
-def item_similarity(events, items=None, top_n=100, n_chunks=1):
+
+def item_similarity(events, items=None, top_n=N_NEIGHBORS, n_chunks=1):
     """The most similar products of each product.
 
     similarity(a, b) = sessions with both / sqrt(sessions with a * sessions with b)
@@ -91,3 +95,12 @@ def recommend(input_items, neighbors, popular, k=10):
             result.append(product)
 
     return result
+
+
+def candidates(input_items, neighbors, k=N_CANDIDATES):
+    """The retriever (decision 0022): up to k products from item similarity only.
+
+    Never filled from the popular list, so the list may be shorter than k.
+    Training, evaluation and serving must all get their candidates from this function.
+    """
+    return recommend(input_items, neighbors, popular=[], k=k)

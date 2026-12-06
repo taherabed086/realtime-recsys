@@ -16,7 +16,7 @@ from realtime_recsys.als import build_interactions, train_als, visitor_recommend
 from realtime_recsys.baselines import popular_items
 from realtime_recsys.cases import build_cases
 from realtime_recsys.config import PROCESSED_DATA_DIR
-from realtime_recsys.item_cf import item_similarity, recommend, to_neighbors
+from realtime_recsys.item_cf import candidates, item_similarity, recommend, to_neighbors
 from realtime_recsys.metrics import recall_at_k
 from realtime_recsys.split import split_by_day
 
@@ -48,7 +48,7 @@ def main():
         n_pure = []
         hits_pure, hits_filled, hits_filled_10 = [], [], []
         for input_items, answer in cases.select("input_items", "answer").iter_rows():
-            pure = recommend(input_items, neighbors, [], k=N_CANDIDATES)
+            pure = candidates(input_items, neighbors, k=N_CANDIDATES)
             filled = recommend(input_items, neighbors, popular, k=N_CANDIDATES)
             n_pure.append(len(pure))
             hits_pure.append(recall_at_k(pure, [answer], N_CANDIDATES))
@@ -93,7 +93,7 @@ def budget_test(cases, neighbors, als_for, budget=BUDGET, n_cf=N_CANDIDATES):
     rows = {"cf_300": [], "als_300": [], "cf_budget": [], "cf_then_als": [], "only_als": []}
     size_cf, size_mix = [], []
     for input_items, answer in cases.select("input_items", "answer").iter_rows():
-        cf = recommend(input_items, neighbors, [], k=budget)
+        cf = candidates(input_items, neighbors, k=budget)
         als = als_for(input_items)
         first = cf[:n_cf]
         in_first = set(first)
@@ -138,7 +138,7 @@ def length_analysis(train, cases, neighbors, als_for):
 
     groups = {}
     for input_items, answer in cases.select("input_items", "answer").iter_rows():
-        cf = recommend(input_items, neighbors, [], k=N_CANDIDATES)
+        cf = candidates(input_items, neighbors, k=N_CANDIDATES)
         als = als_for(input_items)[:N_CANDIDATES]
         row = groups.setdefault(length_group(input_items), [0, 0, 0, 0, 0, 0])
         row[0] += 1
