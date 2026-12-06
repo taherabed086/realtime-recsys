@@ -101,8 +101,8 @@ What becomes easier, what becomes harder, what we must remember.
 2. **EDA:** user activity distribution, returning users across weeks, size of the real test set. Done.
 3. **Split and evaluation:** temporal split (no future data in training), Recall@10, NDCG@10, tested with pytest on hand-computed cases. Done.
 4. **Baselines:** popularity and item-based collaborative filtering (item-CF). These are the numbers to beat. Done. Deferred to phase 7: results for purchase-only answers (promised in decision 0011), new versus returning visitors, and the failure analysis (recall by input length, answers missing from train, coverage, share of the top 100 products) in a future decision.
-5. **Candidate retrieval:** measured by Recall@300 (decision 0022). ALS tried and rejected; item-CF (500 neighbors) is the retriever. Two-tower delayed until after the ranker (decision 0023), kept only if it adds value at the same budget; FAISS only if a vector model enters the system. <- current phase
-6. **Ranking:** LightGBM with features computed by shared code in `realtime_recsys/` (avoid training-serving skew).
+5. **Candidate retrieval:** measured by Recall@300 (decision 0022). ALS tried and rejected; item-CF (500 neighbors) is the retriever. Two-tower delayed until after the ranker (decision 0023), kept only if it adds value at the same budget; FAISS only if a vector model enters the system. Done: candidates come from `candidates()` in `realtime_recsys/item_cf.py`.
+6. **Ranking:** LightGBM with features computed by shared code in `realtime_recsys/` (avoid training-serving skew). <- current phase
 7. **Rules, full evaluation, ablations, error analysis.** All experiments tracked in MLflow.
 8. **Serving:** FastAPI + Redis + Docker.
 9. **Load testing:** event replay simulator + Locust; measure p50/p99 latency and throughput.
