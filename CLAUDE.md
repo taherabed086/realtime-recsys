@@ -94,6 +94,15 @@ What becomes easier, what becomes harder, what we must remember.
 - 47.6% of validation cases have 1 distinct input product (36.7% have 1 event). Only 0.49% of the answers never appear in train. item-CF Recall@10 falls from 0.45 (1 product) to 0.33 (4+) while Recall@300 stays about 0.84.
 - Two-tower is delayed until after the ranker (decision 0023): the largest gap is ordering the 300 (Recall@10 0.420 against Recall@300 0.839). When built (by the student), it enters the system only if it adds value in the same-budget test (item-CF 300 + two-tower 197 must beat 0.8590 Recall@497).
 
+### Facts found in phase 6
+- Decisions 0024-0028: ranker rows from cases of days 11-17 with a neighbor table from days 1-10 (validation: table from days 1-17, cases 18-24); one row per candidate, cases without the answer dropped from training only; both objectives tried; features added step by step; early stopping on 10% of the training cases (NDCG@10, patience 50), LightGBM defaults.
+- Code: `realtime_recsys/ranker_features.py` (rows and features), `realtime_recsys/ranker.py` (training, top 10), `realtime_recsys/run_ranker.py` (runs everything in about 3 minutes).
+- Training: 63,879 cases (18,867,117 rows), 7,097 held out. Validation: all 83,288 cases (24,566,700 rows).
+- Version 1 (item-CF features only: cf_rank, cf_score, cf_max, cf_last, cf_count), validation Recall@10 / NDCG@10:
+  item-CF order on the same candidates 0.4249 / 0.2381; ranker lambdarank 0.4426 / 0.2523 (50 trees); ranker binary 0.4322 / 0.2460 (19 trees).
+- Largest gains: cf_rank, then cf_last and cf_max (similarity to the last product matters).
+- Open: the student has not yet chosen between lambdarank and binary (decision 0026), and version 2 (product features) is next.
+
 ## Phases (strict order)
 
 0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. Done.

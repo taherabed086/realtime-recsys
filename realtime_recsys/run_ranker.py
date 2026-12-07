@@ -72,7 +72,8 @@ def main():
         model = train_ranker(fit_rows, watch_rows, objective)
         scores = model.predict(val_rows.select(FEATURES).to_numpy())
         results[f"ranker, {objective}"] = evaluate_top(val_cases, top_k_per_case(val_rows, scores))
-        importance = dict(zip(FEATURES, model.feature_importance("gain").round().astype(int)))
+        gains = model.feature_importance("gain")
+        importance = {name: int(round(gain)) for name, gain in zip(FEATURES, gains)}
         print(
             f"{objective}: {model.best_iteration} trees, {time.time() - start:.0f}s; "
             f"importance (gain): {importance}"
