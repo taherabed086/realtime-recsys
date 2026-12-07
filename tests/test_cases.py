@@ -57,6 +57,29 @@ def test_answer_is_the_first_cart_or_purchase_only():
     assert cases.to_dicts() == [{"user_session": "s1", "input_items": [101], "answer": 300}]
 
 
+def test_purchase_only_answer_skips_earlier_carts():
+    events = make_events(
+        [
+            ("s1", "view", 101),
+            ("s1", "view", 300),
+            ("s1", "cart", 300),
+            ("s1", "view", 500),
+            ("s1", "purchase", 500),
+        ]
+    )
+
+    cases = build_cases(events, answer_types=("purchase",))
+
+    # the answer is the purchased product 500; the input stops before its first touch
+    assert cases.to_dicts() == [{"user_session": "s1", "input_items": [101, 300, 300], "answer": 500}]
+
+
+def test_session_without_purchase_gives_no_purchase_case():
+    events = make_events([("s1", "view", 101), ("s1", "cart", 300)])
+
+    assert build_cases(events, answer_types=("purchase",)).height == 0
+
+
 def test_first_touch_is_used_when_the_answer_product_is_viewed_twice():
     events = make_events(
         [

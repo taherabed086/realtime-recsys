@@ -2,6 +2,7 @@
 
 1. Failure breakdown: hit, ranking miss (a candidate below rank 10), retrieval miss (not a candidate).
 2. Results by input length (distinct products).
+4. New versus returning visitors (user seen in the train days).
 Numbers are recorded in MLflow, experiment "error_analysis".
 
 Needs data/processed/val_predictions.parquet (made by run_ranker.py).
@@ -12,6 +13,7 @@ import polars as pl
 
 from realtime_recsys.analysis import failure_breakdown, length_group
 from realtime_recsys.config import PROCESSED_DATA_DIR
+from realtime_recsys.split import split_by_day
 from realtime_recsys.tracking import log_run
 
 PREDICTIONS_PATH = PROCESSED_DATA_DIR / "val_predictions.parquet"
@@ -83,10 +85,56 @@ def by_length(predictions):
     return metrics
 
 
+def new_vs_returning(predictions):
+    """Analysis 4: a visitor is returning if their user_id has any event in the train days (1-17)."""
+    events = pl.read_parquet(
+        PROCESSED_DATA_DIR / "events_clean.parquet",
+        columns=["event_time", "user_session", "user_id"],
+    )
+    train, val, _ = split_by_day(events)
+    train_users = train["user_id"].unique().implode()
+    session_user = val.group_by("user_session").agg(pl.col("user_id").first())
+
+    hit = {model: (pl.col(column) <= 10).fill_null(False) for model, column in MODELS.items()}
+    table = (
+        predictions.join(session_user, on="user_session", how="left")
+        .with_columns(
+            visitor=pl.when(pl.col("user_id").is_in(train_users))
+            .then(pl.lit("returning"))
+            .otherwise(pl.lit("new"))
+        )
+        .group_by("visitor")
+        .agg(
+            cases=pl.len(),
+            cf_recall=hit["item-CF"].mean(),
+            ranker_recall=hit["ranker"].mean(),
+            reached=pl.col("cf_answer_position").is_not_null().mean(),
+        )
+        .with_columns(share=pl.col("cases") / pl.col("cases").sum())
+        .sort("visitor")
+    )
+
+    print("\n=== 4. new versus returning visitors (user seen in train days 1-17) ===")
+    print(
+        f"{'visitor':>9} {'share':>6} {'item-CF@10':>10} {'ranker@10':>10} {'gain':>7} {'in 300':>7}"
+    )
+    metrics = {}
+    for row in table.iter_rows(named=True):
+        gain = row["ranker_recall"] - row["cf_recall"]
+        print(
+            f"{row['visitor']:>9} {row['share']:>6.3f} {row['cf_recall']:>10.4f} "
+            f"{row['ranker_recall']:>10.4f} {gain:>+7.4f} {row['reached']:>7.4f}"
+        )
+        metrics[f"{row['visitor']}_share"] = row["share"]
+        metrics[f"{row['visitor']}_cf_recall"] = row["cf_recall"]
+        metrics[f"{row['visitor']}_ranker_recall"] = row["ranker_recall"]
+    return metrics
+
+
 def main():
     predictions = pl.read_parquet(PREDICTIONS_PATH)
     print(f"validation cases: {predictions.height:,}\n")
-    metrics = breakdown(predictions) | by_length(predictions)
+    metrics = breakdown(predictions) | by_length(predictions) | new_vs_returning(predictions)
     log_run(
         EXPERIMENT, "breakdown and input length", {"predictions": PREDICTIONS_PATH.name}, metrics
     )

@@ -1,18 +1,20 @@
 import polars as pl
 
 
-def build_cases(events):
+def build_cases(events, answer_types=("cart", "purchase")):
     """One test case per session: the products seen before the answer, and the answer.
 
     events needs the columns user_session, event_type, product_id, and its rows
     must be in time order (as they are after split_by_day).
+    answer_types: the event types that can be the answer. The default is cart or purchase
+    (decision 0011); ("purchase",) gives the purchase-only cases, reported next to it.
     Returns the columns user_session, input_items, answer, sorted by user_session.
     """
     # Step 1: number the events inside each session: 0, 1, 2, ... (pandas: groupby(...).cumcount())
     events = events.with_columns(pos=pl.int_range(pl.len()).over("user_session"))
 
     # Step 2: find the answer of each session: its first cart or purchase.
-    only_answers = events.filter(pl.col("event_type").is_in(["cart", "purchase"]))
+    only_answers = events.filter(pl.col("event_type").is_in(list(answer_types)))
     answers = only_answers.group_by("user_session").agg(
         pl.col("pos").min().alias("answer_pos"),
         pl.col("product_id").first().alias("answer"),

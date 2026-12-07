@@ -41,9 +41,9 @@ DAYS = {
 }
 
 
-def rows_for(table_events, case_events):
+def rows_for(table_events, case_events, answer_types=("cart", "purchase")):
     """Cases from case_events, with candidates and features from tables built on table_events."""
-    cases = build_cases(case_events)
+    cases = build_cases(case_events, answer_types)
     items = cases["input_items"].explode().unique()
     neighbors = to_neighbors(item_similarity(table_events, items=items, n_chunks=32))
     return cases, ranker_rows(cases, neighbors, product_stats(table_events))
@@ -143,7 +143,7 @@ def main():
             },
         )
         if features == FINAL_FEATURES:
-            final_scores = scores
+            final_scores, final_model = scores, model
 
     print(f"\n{'model':26s} {'Recall@10':>9s} {'NDCG@10':>9s}")
     for name, (recall, ndcg) in results.items():
@@ -151,6 +151,25 @@ def main():
 
     # Step 6: save the validation predictions for the phase 7 analyses (decision 0034).
     save_predictions(val_cases, val_rows, final_scores)
+
+    # Step 7: purchase-only answers, reported next to cart or purchase (decision 0011).
+    evaluate_purchase_only(train, val, final_model)
+
+
+def evaluate_purchase_only(train, val, model):
+    """item-CF order and the final ranker on validation cases whose answer is the first purchase."""
+    cases, rows = rows_for(train, val, answer_types=("purchase",))
+    print(f"\npurchase-only validation cases: {cases.height:,} ({rows.height:,} rows)")
+    scores = model.predict(rows.select(FINAL_FEATURES).to_numpy())
+    for name, model_scores in [("item-CF order", -rows["cf_rank"]), ("ranker final", scores)]:
+        recall, ndcg = evaluate_top(cases, top_k_per_case(rows, model_scores))
+        print(f"{name + ', purchase only':26s} {recall:9.4f} {ndcg:9.4f}")
+        log_run(
+            EXPERIMENT,
+            f"{name}, purchase only",
+            {"model": name, "answer_types": "purchase", **DAYS},
+            {"recall_at_10": recall, "ndcg_at_10": ndcg},
+        )
 
 
 def save_predictions(cases, rows, ranker_scores):
