@@ -57,6 +57,22 @@ def train_ranker(train_rows, watch_rows, objective, features, max_trees=1000, pa
     )
 
 
+def answer_positions(rows, scores):
+    """The position of the answer (label 1) in each case when candidates are ordered by score.
+
+    Same order as top_k_per_case (higher score first, ties by the smaller candidate id).
+    Returns a dict: case -> position (1 = first). Cases without the answer are missing.
+    """
+    ordered = (
+        rows.select("case", "candidate", "label")
+        .with_columns(score=pl.Series(scores))
+        .sort(["case", "score", "candidate"], descending=[False, True, False])
+        .with_columns(position=pl.int_range(1, pl.len() + 1).over("case"))
+        .filter(pl.col("label") == 1)
+    )
+    return dict(zip(ordered["case"].to_list(), ordered["position"].to_list()))
+
+
 def top_k_per_case(rows, scores, k=10):
     """The k candidates with the highest score in each case.
 

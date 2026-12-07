@@ -5,6 +5,7 @@ Decisions 0024 to 0032:
   10% of them held out for early stopping;
 - validation rows: neighbor table from days 1-17, all cases from days 18-24, nothing dropped.
 Every result is also recorded in MLflow, experiment "ranker" (decision 0033).
+The validation predictions of the final model are saved for the analyses (decision 0034).
 
 Run: uv run python -m realtime_recsys.run_ranker
 """
@@ -17,10 +18,11 @@ from realtime_recsys.cases import build_cases
 from realtime_recsys.config import PROCESSED_DATA_DIR
 from realtime_recsys.item_cf import item_similarity, to_neighbors
 from realtime_recsys.metrics import ndcg_at_k, recall_at_k
-from realtime_recsys.ranker import split_cases, top_k_per_case, train_ranker
+from realtime_recsys.ranker import answer_positions, split_cases, top_k_per_case, train_ranker
 from realtime_recsys.ranker_features import (
     FEATURES_V3,
     FEATURES_V4,
+    FINAL_FEATURES,
     keep_cases_with_answer,
     product_stats,
     ranker_rows,
@@ -29,6 +31,7 @@ from realtime_recsys.split import split_by_day
 from realtime_recsys.tracking import log_run
 
 EXPERIMENT = "ranker"
+PREDICTIONS_PATH = PROCESSED_DATA_DIR / "val_predictions.parquet"
 SEED = 42
 DAYS = {
     "train_table_days": "1-10",
@@ -139,10 +142,31 @@ def main():
                 **{f"gain_share_{f}": g / total for f, g in zip(features, gains)},
             },
         )
+        if features == FINAL_FEATURES:
+            final_scores = scores
 
     print(f"\n{'model':26s} {'Recall@10':>9s} {'NDCG@10':>9s}")
     for name, (recall, ndcg) in results.items():
         print(f"{name:26s} {recall:9.4f} {ndcg:9.4f}")
+
+    # Step 6: save the validation predictions for the phase 7 analyses (decision 0034).
+    save_predictions(val_cases, val_rows, final_scores)
+
+
+def save_predictions(cases, rows, ranker_scores):
+    """One row per validation case: its top 10 and the answer position, item-CF and ranker."""
+    cf_scores = -rows["cf_rank"]
+    cf_top, ranker_top = top_k_per_case(rows, cf_scores), top_k_per_case(rows, ranker_scores)
+    cf_pos, ranker_pos = answer_positions(rows, cf_scores), answer_positions(rows, ranker_scores)
+    n = range(cases.height)
+    predictions = cases.select("user_session", "input_items", "answer").with_columns(
+        cf_top10=pl.Series([cf_top.get(c, []) for c in n], dtype=pl.List(pl.Int64)),
+        ranker_top10=pl.Series([ranker_top.get(c, []) for c in n], dtype=pl.List(pl.Int64)),
+        cf_answer_position=pl.Series([cf_pos.get(c) for c in n], dtype=pl.Int32),
+        ranker_answer_position=pl.Series([ranker_pos.get(c) for c in n], dtype=pl.Int32),
+    )
+    predictions.write_parquet(PREDICTIONS_PATH)
+    print(f"saved {predictions.height:,} validation predictions to {PREDICTIONS_PATH}")
 
 
 if __name__ == "__main__":
