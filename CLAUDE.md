@@ -101,7 +101,10 @@ What becomes easier, what becomes harder, what we must remember.
 - Version 1 (item-CF features only: cf_rank, cf_score, cf_max, cf_last, cf_count), validation Recall@10 / NDCG@10:
   item-CF order on the same candidates 0.4249 / 0.2381; ranker lambdarank 0.4426 / 0.2523 (50 trees); ranker binary 0.4322 / 0.2460 (19 trees).
 - Largest gains: cf_rank, then cf_last and cf_max (similarity to the last product matters).
-- The ranker uses lambdarank (decision 0029); binary stays in `run_ranker.py` for version 2 only, as a check. Next: version 2 (product features).
+- The ranker uses lambdarank (decision 0029).
+- Version 2 (decision 0030: + views_per_day, carts_per_day, purchases_per_day, cart_rate, median price, from the table days; no raw category or brand): lambdarank 0.4879 / 0.2932 (310 trees), binary 0.4636 / 0.2613 (check only; lambdarank stays). Version 1 repeated exactly. Gain over item-CF order: +0.063 Recall@10.
+- In v2, cf_rank has 65% of the gain, cf_last 10%, purchases_per_day and cart_rate 6% each.
+- Next: version 3 (visitor-candidate match: category, brand, price compared with the visitor).
 
 ## Phases (strict order)
 

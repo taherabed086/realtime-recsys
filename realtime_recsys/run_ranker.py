@@ -1,6 +1,6 @@
-"""Train the ranker (version 1 features) and compare it with item-CF order on validation.
+"""Train the ranker (feature versions 1 and 2) and compare it with item-CF order on validation.
 
-Decisions 0024 to 0028:
+Decisions 0024 to 0030:
 - training rows: neighbor table from days 1-10, cases from days 11-17, cases without the answer dropped;
   10% of them held out for early stopping;
 - validation rows: neighbor table from days 1-17, all cases from days 18-24, nothing dropped.
@@ -17,16 +17,22 @@ from realtime_recsys.config import PROCESSED_DATA_DIR
 from realtime_recsys.item_cf import item_similarity, to_neighbors
 from realtime_recsys.metrics import ndcg_at_k, recall_at_k
 from realtime_recsys.ranker import split_cases, top_k_per_case, train_ranker
-from realtime_recsys.ranker_features import FEATURES, keep_cases_with_answer, ranker_rows
+from realtime_recsys.ranker_features import (
+    FEATURES_V1,
+    FEATURES_V2,
+    keep_cases_with_answer,
+    product_stats,
+    ranker_rows,
+)
 from realtime_recsys.split import split_by_day
 
 
 def rows_for(table_events, case_events):
-    """Cases from case_events, with candidates and features from a table built on table_events."""
+    """Cases from case_events, with candidates and features from tables built on table_events."""
     cases = build_cases(case_events)
     items = cases["input_items"].explode().unique()
     neighbors = to_neighbors(item_similarity(table_events, items=items, n_chunks=32))
-    return cases, ranker_rows(cases, neighbors)
+    return cases, ranker_rows(cases, neighbors, product_stats(table_events))
 
 
 def evaluate_top(cases, top, k=10):
@@ -43,7 +49,7 @@ def main():
     # Step 1: read the clean events and split them by day.
     events = pl.read_parquet(
         PROCESSED_DATA_DIR / "events_clean.parquet",
-        columns=["event_time", "user_session", "event_type", "product_id"],
+        columns=["event_time", "user_session", "event_type", "product_id", "price"],
     )
     train, val, _ = split_by_day(events)
     day = pl.col("event_time").dt.day()
@@ -66,22 +72,30 @@ def main():
         "item-CF order": evaluate_top(val_cases, top_k_per_case(val_rows, -val_rows["cf_rank"]))
     }
 
-    # Step 5: train with both objectives (decision 0026) and order by the model score.
-    for objective in ["lambdarank", "binary"]:
+    # Step 5: train on the same rows; only the features or the objective change.
+    # v1 lambdarank repeats the result of decision 0029; v2 binary is a check only (decision 0029).
+    runs = [
+        ("v1", FEATURES_V1, "lambdarank"),
+        ("v2", FEATURES_V2, "lambdarank"),
+        ("v2", FEATURES_V2, "binary"),
+    ]
+    for version, features, objective in runs:
         start = time.time()
-        model = train_ranker(fit_rows, watch_rows, objective)
-        scores = model.predict(val_rows.select(FEATURES).to_numpy())
-        results[f"ranker, {objective}"] = evaluate_top(val_cases, top_k_per_case(val_rows, scores))
+        model = train_ranker(fit_rows, watch_rows, objective, features)
+        scores = model.predict(val_rows.select(features).to_numpy())
+        name = f"ranker {version}, {objective}"
+        results[name] = evaluate_top(val_cases, top_k_per_case(val_rows, scores))
         gains = model.feature_importance("gain")
-        importance = {name: round(gain) for name, gain in zip(FEATURES, gains)}
-        print(
-            f"{objective}: {model.best_iteration} trees, {time.time() - start:.0f}s; "
-            f"importance (gain): {importance}"
+        total = sum(gains)
+        importance = ", ".join(
+            f"{feature} {gain / total:.0%}" for feature, gain in zip(features, gains)
         )
+        print(f"{name}: {model.best_iteration} trees, {time.time() - start:.0f}s")
+        print(f"   share of gain: {importance}")
 
-    print(f"\n{'model':22s} {'Recall@10':>9s} {'NDCG@10':>9s}")
+    print(f"\n{'model':26s} {'Recall@10':>9s} {'NDCG@10':>9s}")
     for name, (recall, ndcg) in results.items():
-        print(f"{name:22s} {recall:9.4f} {ndcg:9.4f}")
+        print(f"{name:26s} {recall:9.4f} {ndcg:9.4f}")
 
 
 if __name__ == "__main__":

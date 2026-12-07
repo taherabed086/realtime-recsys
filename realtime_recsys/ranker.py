@@ -3,8 +3,6 @@
 import lightgbm as lgb
 import polars as pl
 
-from realtime_recsys.ranker_features import FEATURES
-
 SEED = 42
 
 
@@ -24,8 +22,8 @@ def split_cases(rows, share=0.1, seed=SEED):
     return rows.filter(~is_held), rows.filter(is_held)
 
 
-def train_ranker(train_rows, watch_rows, objective, max_trees=1000, patience=50):
-    """Train LightGBM with `objective` ("lambdarank" or "binary").
+def train_ranker(train_rows, watch_rows, objective, features, max_trees=1000, patience=50):
+    """Train LightGBM with `objective` ("lambdarank" or "binary") on the columns `features`.
 
     Stops when NDCG@10 on watch_rows has not improved for `patience` trees.
     Both objectives get the groups, so NDCG@10 can be watched the same way.
@@ -39,13 +37,13 @@ def train_ranker(train_rows, watch_rows, objective, max_trees=1000, patience=50)
         "verbose": -1,
     }
     train_set = lgb.Dataset(
-        train_rows.select(FEATURES).to_numpy(),
+        train_rows.select(features).to_numpy(),
         label=train_rows["label"].to_numpy(),
         group=group_sizes(train_rows),
-        feature_name=FEATURES,
+        feature_name=list(features),
     )
     watch_set = lgb.Dataset(
-        watch_rows.select(FEATURES).to_numpy(),
+        watch_rows.select(features).to_numpy(),
         label=watch_rows["label"].to_numpy(),
         group=group_sizes(watch_rows),
         reference=train_set,
