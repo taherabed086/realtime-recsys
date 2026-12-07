@@ -1,4 +1,4 @@
-"""Ranker rows: one row per item-CF candidate, with its features (decisions 0025, 0027, 0030).
+"""Ranker rows: one row per item-CF candidate, with its features (decisions 0025, 0027, 0030, 0031).
 
 features_for_visitor is the core: training (ranker_rows) and serving both call it,
 so a feature is always computed the same way.
@@ -6,7 +6,9 @@ The neighbor table and the product table are inputs: the caller chooses their da
 """
 
 from array import array
+from collections import Counter
 import math
+import statistics
 
 import numpy as np
 import polars as pl
@@ -15,23 +17,36 @@ from realtime_recsys.item_cf import N_CANDIDATES, candidates
 
 CF_FEATURES = ["cf_rank", "cf_score", "cf_max", "cf_last", "cf_count"]
 PRODUCT_FEATURES = ["views_per_day", "carts_per_day", "purchases_per_day", "cart_rate", "price"]
+MATCH_FEATURES = [
+    "same_category_last",
+    "category_share",
+    "same_brand_last",
+    "brand_share",
+    "price_ratio",
+]
 
 # Version 1: item-CF signals only (decision 0027). Version 2: + product features (decision 0030).
+# Version 3: + match between the visitor and the candidate (decision 0031).
 FEATURES_V1 = CF_FEATURES
 FEATURES_V2 = CF_FEATURES + PRODUCT_FEATURES
-ALL_FEATURES = FEATURES_V2
+FEATURES_V3 = FEATURES_V2 + MATCH_FEATURES
+ALL_FEATURES = FEATURES_V3
 
-_UNKNOWN_PRODUCT = (math.nan,) * len(PRODUCT_FEATURES)
+# A product table value: the PRODUCT_FEATURES values, then category id and brand (not model features).
+_PRICE = PRODUCT_FEATURES.index("price")
+_CATEGORY = len(PRODUCT_FEATURES)
+_BRAND = _CATEGORY + 1
+_UNKNOWN_PRODUCT = (math.nan,) * len(PRODUCT_FEATURES) + (None, None)
 
 
 def product_stats(events):
     """Product features from the table events (decision 0030).
 
-    events needs the columns event_time, event_type, product_id, price.
+    events needs the columns event_time, event_type, product_id, price, category_id, brand.
     Counts are divided by the number of days in events, so a 10-day and a 17-day table give
     comparable values. cart_rate = (carts + purchases) / views, NaN when there are no views.
-    price is the median price.
-    Returns a dict: product id -> tuple of values in the order of PRODUCT_FEATURES.
+    price is the median price. brand is the most frequent non-empty brand, None if never known.
+    Returns a dict: product id -> tuple of the PRODUCT_FEATURES values, then category id and brand.
     """
     n_days = events["event_time"].dt.date().n_unique()
     event = pl.col("event_type")
@@ -42,6 +57,8 @@ def product_stats(events):
             carts=(event == "cart").sum(),
             purchases=(event == "purchase").sum(),
             price=pl.col("price").median(),
+            category_id=pl.col("category_id").first(),
+            brand=pl.col("brand").drop_nulls().mode().sort().first(),
         )
         .with_columns(
             views_per_day=pl.col("views") / n_days,
@@ -52,7 +69,7 @@ def product_stats(events):
             .otherwise(math.nan),
         )
     )
-    rows = stats.select("product_id", *PRODUCT_FEATURES).iter_rows()
+    rows = stats.select("product_id", *PRODUCT_FEATURES, "category_id", "brand").iter_rows()
     return {row[0]: row[1:] for row in rows}
 
 
@@ -65,6 +82,10 @@ def features_for_visitor(input_items, neighbors, products, k=N_CANDIDATES):
     cf_last: similarity to the last (most recent) input product, 0 if not its neighbor.
     cf_count: number of input products that have the candidate as a neighbor.
     Product features come from `products` (product_stats); NaN for an unknown product.
+    Match features (decision 0031) compare the candidate with the input products known in `products`:
+    same_category_last / same_brand_last: 1 or 0 against the last input product, NaN if unknown;
+    category_share / brand_share: share of the distinct known input products with the same value;
+    price_ratio: candidate price / median price of the known input products.
     Returns a dict: "candidate" and every name in ALL_FEATURES -> a list, one value per candidate.
     """
     ranked = candidates(input_items, neighbors, k=k)
@@ -91,6 +112,39 @@ def features_for_visitor(input_items, neighbors, products, k=N_CANDIDATES):
     stats = [products.get(c, _UNKNOWN_PRODUCT) for c in ranked]
     for position, name in enumerate(PRODUCT_FEATURES):
         result[name] = [values[position] for values in stats]
+    result.update(_match_features(input_items, stats, products))
+    return result
+
+
+def _match_features(input_items, candidate_stats, products):
+    """The MATCH_FEATURES of the candidates (decision 0031)."""
+    known = [products[p] for p in set(input_items) if p in products]
+    categories = Counter(values[_CATEGORY] for values in known)
+    brands = Counter(values[_BRAND] for values in known if values[_BRAND] is not None)
+    n_brands = sum(brands.values())
+    prices = [values[_PRICE] for values in known if not math.isnan(values[_PRICE])]
+    median_price = statistics.median(prices) if prices else math.nan
+    if median_price == 0:  # clean prices are above 0; keep the division safe anyway
+        median_price = math.nan
+
+    last = products.get(input_items[-1], _UNKNOWN_PRODUCT) if input_items else _UNKNOWN_PRODUCT
+    last_category, last_brand = last[_CATEGORY], last[_BRAND]
+
+    def same(value, other):
+        return math.nan if value is None or other is None else float(value == other)
+
+    result = {name: [] for name in MATCH_FEATURES}
+    for values in candidate_stats:
+        category, brand = values[_CATEGORY], values[_BRAND]
+        result["same_category_last"].append(same(category, last_category))
+        result["category_share"].append(
+            categories[category] / len(known) if known and category is not None else math.nan
+        )
+        result["same_brand_last"].append(same(brand, last_brand))
+        result["brand_share"].append(
+            brands[brand] / n_brands if n_brands and brand is not None else math.nan
+        )
+        result["price_ratio"].append(values[_PRICE] / median_price)
     return result
 
 

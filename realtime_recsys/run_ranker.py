@@ -1,6 +1,6 @@
-"""Train the ranker (feature versions 1 and 2) and compare it with item-CF order on validation.
+"""Train the ranker (feature versions 1 to 3) and compare it with item-CF order on validation.
 
-Decisions 0024 to 0030:
+Decisions 0024 to 0031:
 - training rows: neighbor table from days 1-10, cases from days 11-17, cases without the answer dropped;
   10% of them held out for early stopping;
 - validation rows: neighbor table from days 1-17, all cases from days 18-24, nothing dropped.
@@ -20,6 +20,7 @@ from realtime_recsys.ranker import split_cases, top_k_per_case, train_ranker
 from realtime_recsys.ranker_features import (
     FEATURES_V1,
     FEATURES_V2,
+    FEATURES_V3,
     keep_cases_with_answer,
     product_stats,
     ranker_rows,
@@ -49,7 +50,15 @@ def main():
     # Step 1: read the clean events and split them by day.
     events = pl.read_parquet(
         PROCESSED_DATA_DIR / "events_clean.parquet",
-        columns=["event_time", "user_session", "event_type", "product_id", "price"],
+        columns=[
+            "event_time",
+            "user_session",
+            "event_type",
+            "product_id",
+            "price",
+            "category_id",
+            "brand",
+        ],
     )
     train, val, _ = split_by_day(events)
     day = pl.col("event_time").dt.day()
@@ -73,11 +82,11 @@ def main():
     }
 
     # Step 5: train on the same rows; only the features or the objective change.
-    # v1 lambdarank repeats the result of decision 0029; v2 binary is a check only (decision 0029).
+    # Each version adds one group of features (decision 0027); the objective is lambdarank (0029).
     runs = [
         ("v1", FEATURES_V1, "lambdarank"),
         ("v2", FEATURES_V2, "lambdarank"),
-        ("v2", FEATURES_V2, "binary"),
+        ("v3", FEATURES_V3, "lambdarank"),
     ]
     for version, features, objective in runs:
         start = time.time()
