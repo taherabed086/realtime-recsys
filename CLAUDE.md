@@ -101,7 +101,7 @@ What becomes easier, what becomes harder, what we must remember.
 - Version 1 (item-CF features only: cf_rank, cf_score, cf_max, cf_last, cf_count), validation Recall@10 / NDCG@10:
   item-CF order on the same candidates 0.4249 / 0.2381; ranker lambdarank 0.4426 / 0.2523 (50 trees); ranker binary 0.4322 / 0.2460 (19 trees).
 - Largest gains: cf_rank, then cf_last and cf_max (similarity to the last product matters).
-- Open: the student has not yet chosen between lambdarank and binary (decision 0026), and version 2 (product features) is next.
+- The ranker uses lambdarank (decision 0029); binary stays in `run_ranker.py` for version 2 only, as a check. Next: version 2 (product features).
 
 ## Phases (strict order)
 
