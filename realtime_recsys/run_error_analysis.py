@@ -3,6 +3,7 @@
 1. Failure breakdown: hit, ranking miss (a candidate below rank 10), retrieval miss (not a candidate).
 2. Results by input length (distinct products).
 4. New versus returning visitors (user seen in the train days).
+5. Coverage, share of the 100 most popular products, categories per top 10.
 Numbers are recorded in MLflow, experiment "error_analysis".
 
 Needs data/processed/val_predictions.parquet (made by run_ranker.py).
@@ -131,10 +132,63 @@ def new_vs_returning(predictions):
     return metrics
 
 
+def coverage_and_popularity(predictions):
+    """Analysis 5: how many different products are recommended, how many come from the 100 most
+    popular products of the train days, and how many categories a top 10 holds."""
+    events = pl.read_parquet(
+        PROCESSED_DATA_DIR / "events_clean.parquet",
+        columns=["event_time", "product_id", "category_id"],
+    )
+    train, _, _ = split_by_day(events)
+    counts = train.group_by("product_id").agg(
+        n=pl.len(), category_id=pl.col("category_id").first()
+    )
+    top100 = counts.sort(["n", "product_id"], descending=[True, False]).head(100)["product_id"]
+    category = counts.select("product_id", "category_id")
+    n_products = counts.height
+
+    print(f"\n=== 5. coverage and popularity (products seen in train days: {n_products:,}) ===")
+    print(
+        f"{'model':8s} {'products':>9} {'coverage':>9} {'top-100 share':>14} {'categories/top10':>17}"
+    )
+    metrics = {}
+    for model, column in {"item-CF": "cf_top10", "ranker": "ranker_top10"}.items():
+        recs = (
+            predictions.with_row_index("case")
+            .select("case", product_id=pl.col(column))
+            .explode("product_id")
+            .drop_nulls("product_id")
+            .join(category, on="product_id", how="left")
+        )
+        distinct = recs["product_id"].n_unique()
+        top_share = recs["product_id"].is_in(top100.implode()).mean()
+        categories = (
+            recs.group_by("case").agg(pl.col("category_id").n_unique())["category_id"].mean()
+        )
+        print(
+            f"{model:8s} {distinct:>9,} {distinct / n_products:>9.4f} {top_share:>14.4f} {categories:>17.2f}"
+        )
+        name = model.replace("-", "")
+        metrics.update(
+            {
+                f"{name}_distinct_products": distinct,
+                f"{name}_coverage": distinct / n_products,
+                f"{name}_top100_share": top_share,
+                f"{name}_categories_per_top10": categories,
+            }
+        )
+    return metrics
+
+
 def main():
     predictions = pl.read_parquet(PREDICTIONS_PATH)
     print(f"validation cases: {predictions.height:,}\n")
-    metrics = breakdown(predictions) | by_length(predictions) | new_vs_returning(predictions)
+    metrics = (
+        breakdown(predictions)
+        | by_length(predictions)
+        | new_vs_returning(predictions)
+        | coverage_and_popularity(predictions)
+    )
     log_run(
         EXPERIMENT, "breakdown and input length", {"predictions": PREDICTIONS_PATH.name}, metrics
     )
