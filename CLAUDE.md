@@ -112,6 +112,8 @@ What becomes easier, what becomes harder, what we must remember.
 - Order (decision 0034): error analysis, business rules, ablations, then the test days once. `run_ranker.py` saves `data/processed/val_predictions.parquet` (top 10 and answer position, item-CF and final ranker); `run_error_analysis.py` reads it.
 - Failure breakdown on validation: item-CF hit 0.4249 / ranking miss 0.4112 / retrieval miss 0.1639; ranker hit 0.5002 / ranking miss 0.3359 / retrieval miss 0.1639. Among answers that reach the 300, the ranker puts 59.8% in the top 10 (item-CF 50.8%). The ranker fixed 10.5% of the cases and broke 3.0%. Ranking misses are still twice the retrieval misses.
 - By input length (ranker vs item-CF Recall@10): 1 product 0.514 vs 0.457, 2: 0.517 vs 0.448, 3: 0.509 vs 0.428, 4+: 0.453 vs 0.335. The gain grows with length; long sessions are still the weakest. Single-product sessions have the weakest retrieval (0.822 in the 300).
+- New versus returning visitors (user seen in train days 1-17): new 34.9% of cases, ranker 0.5058 (item-CF 0.4341); returning 65.1%, ranker 0.4972 (item-CF 0.4199). Session-based ranking works for new visitors as well as for returning ones.
+- Purchase-only answers (decision 0011; `build_cases(..., answer_types=("purchase",))`): 53,611 validation cases; item-CF order 0.4286 / 0.2416, final ranker 0.4957 / 0.3017 (Recall@10 / NDCG@10). Close to cart or purchase (0.5002 / 0.3056), and the order of the models does not change. `run_ranker.py` takes about 12 minutes with this step.
 
 ## Phases (strict order)
 
