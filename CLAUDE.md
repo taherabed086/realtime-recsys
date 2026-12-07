@@ -107,6 +107,12 @@ What becomes easier, what becomes harder, what we must remember.
 - Version 3 (decision 0031: + same_category_last, category_share, same_brand_last, brand_share, price_ratio): lambdarank 0.5002 / 0.3056 (319 trees), +0.012 Recall@10 over v2, +0.075 over item-CF order. `run_ranker.py` now takes about 10 minutes (features computed in Python for about 49 million rows).
 - Version 4 (decision 0032: + n_input_products, n_input_events): 0.5011 / 0.3047, no real change (0% of the gain), so not kept. Final features = version 3 (FINAL_FEATURES, 15 features): validation Recall@10 0.5002, NDCG@10 0.3056. un_ranker.py trains only v3 and v4 (about 10 minutes).
 
+### Facts found in phase 7
+- MLflow 3.18.0, local (decision 0033): default store is `mlflow.db` (SQLite) in the project folder, not `mlruns` as the docs page says. Helper in `realtime_recsys/tracking.py`; numbers used in decisions must come from runs without `-dirty`.
+- Order (decision 0034): error analysis, business rules, ablations, then the test days once. `run_ranker.py` saves `data/processed/val_predictions.parquet` (top 10 and answer position, item-CF and final ranker); `run_error_analysis.py` reads it.
+- Failure breakdown on validation: item-CF hit 0.4249 / ranking miss 0.4112 / retrieval miss 0.1639; ranker hit 0.5002 / ranking miss 0.3359 / retrieval miss 0.1639. Among answers that reach the 300, the ranker puts 59.8% in the top 10 (item-CF 50.8%). The ranker fixed 10.5% of the cases and broke 3.0%. Ranking misses are still twice the retrieval misses.
+- By input length (ranker vs item-CF Recall@10): 1 product 0.514 vs 0.457, 2: 0.517 vs 0.448, 3: 0.509 vs 0.428, 4+: 0.453 vs 0.335. The gain grows with length; long sessions are still the weakest. Single-product sessions have the weakest retrieval (0.822 in the 300).
+
 ## Phases (strict order)
 
 0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. Done.
