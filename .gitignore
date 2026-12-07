@@ -2,6 +2,11 @@
 /data/
 /models/
 
+# MLflow experiment tracking (decision 0033): local results, never committed
+/mlflow.db
+/mlruns/
+/mlartifacts/
+
 # Mac OS-specific storage files
 .DS_Store
 
