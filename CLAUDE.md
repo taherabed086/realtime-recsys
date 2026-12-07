@@ -114,6 +114,7 @@ What becomes easier, what becomes harder, what we must remember.
 - By input length (ranker vs item-CF Recall@10): 1 product 0.514 vs 0.457, 2: 0.517 vs 0.448, 3: 0.509 vs 0.428, 4+: 0.453 vs 0.335. The gain grows with length; long sessions are still the weakest. Single-product sessions have the weakest retrieval (0.822 in the 300).
 - New versus returning visitors (user seen in train days 1-17): new 34.9% of cases, ranker 0.5058 (item-CF 0.4341); returning 65.1%, ranker 0.4972 (item-CF 0.4199). Session-based ranking works for new visitors as well as for returning ones.
 - Purchase-only answers (decision 0011; `build_cases(..., answer_types=("purchase",))`): 53,611 validation cases; item-CF order 0.4286 / 0.2416, final ranker 0.4957 / 0.3017 (Recall@10 / NDCG@10). Close to cart or purchase (0.5002 / 0.3056), and the order of the models does not change. `run_ranker.py` takes about 12 minutes with this step.
+- Coverage and popularity (train catalog 145,540 products): item-CF recommends 62,760 different products (43.1%), 28.7% of its recommendations from the 100 most popular; the ranker 42,164 (29.0%), 34.0% from the top 100. Both put about 1.25 categories in a top 10 (nearly one category per list). Error analysis (step a of 0034) is complete.
 
 ## Phases (strict order)
 
