@@ -4,6 +4,7 @@ Decisions 0024 to 0032:
 - training rows: neighbor table from days 1-10, cases from days 11-17, cases without the answer dropped;
   10% of them held out for early stopping;
 - validation rows: neighbor table from days 1-17, all cases from days 18-24, nothing dropped.
+Every result is also recorded in MLflow, experiment "ranker" (decision 0033).
 
 Run: uv run python -m realtime_recsys.run_ranker
 """
@@ -25,6 +26,16 @@ from realtime_recsys.ranker_features import (
     ranker_rows,
 )
 from realtime_recsys.split import split_by_day
+from realtime_recsys.tracking import log_run
+
+EXPERIMENT = "ranker"
+SEED = 42
+DAYS = {
+    "train_table_days": "1-10",
+    "train_case_days": "11-17",
+    "val_table_days": "1-17",
+    "val_case_days": "18-24",
+}
 
 
 def rows_for(table_events, case_events):
@@ -79,6 +90,13 @@ def main():
     results = {
         "item-CF order": evaluate_top(val_cases, top_k_per_case(val_rows, -val_rows["cf_rank"]))
     }
+    recall, ndcg = results["item-CF order"]
+    log_run(
+        EXPERIMENT,
+        "item-CF order",
+        {"model": "item-CF order", **DAYS},
+        {"recall_at_10": recall, "ndcg_at_10": ndcg},
+    )
 
     # Step 5: train on the same rows; only the features or the objective change.
     # Each version adds one group of features (decision 0027); the objective is lambdarank (0029).
@@ -98,8 +116,29 @@ def main():
         importance = ", ".join(
             f"{feature} {gain / total:.0%}" for feature, gain in zip(features, gains)
         )
-        print(f"{name}: {model.best_iteration} trees, {time.time() - start:.0f}s")
+        seconds = time.time() - start
+        print(f"{name}: {model.best_iteration} trees, {seconds:.0f}s")
         print(f"   share of gain: {importance}")
+
+        recall, ndcg = results[name]
+        log_run(
+            EXPERIMENT,
+            name,
+            {
+                "model": "lightgbm",
+                "features": version,
+                "objective": objective,
+                "seed": SEED,
+                **DAYS,
+            },
+            {
+                "recall_at_10": recall,
+                "ndcg_at_10": ndcg,
+                "n_trees": model.best_iteration,
+                "train_seconds": seconds,
+                **{f"gain_share_{f}": g / total for f, g in zip(features, gains)},
+            },
+        )
 
     print(f"\n{'model':26s} {'Recall@10':>9s} {'NDCG@10':>9s}")
     for name, (recall, ndcg) in results.items():
