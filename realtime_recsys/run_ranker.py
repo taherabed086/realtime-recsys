@@ -176,11 +176,14 @@ def save_predictions(cases, rows, ranker_scores):
     """One row per validation case: its top 10 and the answer position, item-CF and ranker."""
     cf_scores = -rows["cf_rank"]
     cf_top, ranker_top = top_k_per_case(rows, cf_scores), top_k_per_case(rows, ranker_scores)
+    # The top 50 lets business rules (rules.py) be measured without retraining.
+    ranker_top50 = top_k_per_case(rows, ranker_scores, k=50)
     cf_pos, ranker_pos = answer_positions(rows, cf_scores), answer_positions(rows, ranker_scores)
     n = range(cases.height)
     predictions = cases.select("user_session", "input_items", "answer").with_columns(
         cf_top10=pl.Series([cf_top.get(c, []) for c in n], dtype=pl.List(pl.Int64)),
         ranker_top10=pl.Series([ranker_top.get(c, []) for c in n], dtype=pl.List(pl.Int64)),
+        ranker_top50=pl.Series([ranker_top50.get(c, []) for c in n], dtype=pl.List(pl.Int64)),
         cf_answer_position=pl.Series([cf_pos.get(c) for c in n], dtype=pl.Int32),
         ranker_answer_position=pl.Series([ranker_pos.get(c) for c in n], dtype=pl.Int32),
     )
