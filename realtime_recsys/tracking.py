@@ -9,12 +9,15 @@ import mlflow
 
 
 def git_commit():
-    """The current git commit, with "-dirty" when there are uncommitted changes."""
+    """The current git commit, with "-dirty" when there are uncommitted changes.
+
+    New files not yet added to git count as changes too (data and MLflow files are in .gitignore).
+    """
     commit = subprocess.run(
         ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
     changes = subprocess.run(
-        ["git", "status", "--porcelain", "--untracked-files=no"],
+        ["git", "status", "--porcelain"],
         capture_output=True,
         text=True,
         check=True,
