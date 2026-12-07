@@ -105,7 +105,7 @@ What becomes easier, what becomes harder, what we must remember.
 - Version 2 (decision 0030: + views_per_day, carts_per_day, purchases_per_day, cart_rate, median price, from the table days; no raw category or brand): lambdarank 0.4879 / 0.2932 (310 trees), binary 0.4636 / 0.2613 (check only; lambdarank stays). Version 1 repeated exactly. Gain over item-CF order: +0.063 Recall@10.
 - In v2, cf_rank has 65% of the gain, cf_last 10%, purchases_per_day and cart_rate 6% each.
 - Version 3 (decision 0031: + same_category_last, category_share, same_brand_last, brand_share, price_ratio): lambdarank 0.5002 / 0.3056 (319 trees), +0.012 Recall@10 over v2, +0.075 over item-CF order. `run_ranker.py` now takes about 10 minutes (features computed in Python for about 49 million rows).
-- Next: version 4 (session context: number of input products), the last group of decision 0027.
+- Version 4 (decision 0032: + n_input_products, n_input_events): 0.5011 / 0.3047, no real change (0% of the gain), so not kept. Final features = version 3 (FINAL_FEATURES, 15 features): validation Recall@10 0.5002, NDCG@10 0.3056. un_ranker.py trains only v3 and v4 (about 10 minutes).
 
 ## Phases (strict order)
 

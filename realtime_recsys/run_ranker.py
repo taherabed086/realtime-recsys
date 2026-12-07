@@ -1,6 +1,6 @@
-"""Train the ranker (feature versions 1 to 3) and compare it with item-CF order on validation.
+"""Train the ranker (the last two feature versions) and compare it with item-CF order on validation.
 
-Decisions 0024 to 0031:
+Decisions 0024 to 0032:
 - training rows: neighbor table from days 1-10, cases from days 11-17, cases without the answer dropped;
   10% of them held out for early stopping;
 - validation rows: neighbor table from days 1-17, all cases from days 18-24, nothing dropped.
@@ -18,9 +18,8 @@ from realtime_recsys.item_cf import item_similarity, to_neighbors
 from realtime_recsys.metrics import ndcg_at_k, recall_at_k
 from realtime_recsys.ranker import split_cases, top_k_per_case, train_ranker
 from realtime_recsys.ranker_features import (
-    FEATURES_V1,
-    FEATURES_V2,
     FEATURES_V3,
+    FEATURES_V4,
     keep_cases_with_answer,
     product_stats,
     ranker_rows,
@@ -83,10 +82,10 @@ def main():
 
     # Step 5: train on the same rows; only the features or the objective change.
     # Each version adds one group of features (decision 0027); the objective is lambdarank (0029).
+    # Only the last two versions are trained (decision 0032); older results are in CLAUDE.md.
     runs = [
-        ("v1", FEATURES_V1, "lambdarank"),
-        ("v2", FEATURES_V2, "lambdarank"),
         ("v3", FEATURES_V3, "lambdarank"),
+        ("v4", FEATURES_V4, "lambdarank"),
     ]
     for version, features, objective in runs:
         start = time.time()

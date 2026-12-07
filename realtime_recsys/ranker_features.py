@@ -1,4 +1,4 @@
-"""Ranker rows: one row per item-CF candidate, with its features (decisions 0025, 0027, 0030, 0031).
+"""Ranker rows: one row per item-CF candidate, with its features (decisions 0025, 0027, 0030-0032).
 
 features_for_visitor is the core: training (ranker_rows) and serving both call it,
 so a feature is always computed the same way.
@@ -24,13 +24,18 @@ MATCH_FEATURES = [
     "brand_share",
     "price_ratio",
 ]
+SESSION_FEATURES = ["n_input_products", "n_input_events"]
 
 # Version 1: item-CF signals only (decision 0027). Version 2: + product features (decision 0030).
 # Version 3: + match between the visitor and the candidate (decision 0031).
+# Version 4: + session length (decision 0032).
 FEATURES_V1 = CF_FEATURES
 FEATURES_V2 = CF_FEATURES + PRODUCT_FEATURES
 FEATURES_V3 = FEATURES_V2 + MATCH_FEATURES
-ALL_FEATURES = FEATURES_V3
+FEATURES_V4 = FEATURES_V3 + SESSION_FEATURES
+ALL_FEATURES = FEATURES_V4
+# The features of the final ranker: v4 added nothing (decision 0032).
+FINAL_FEATURES = FEATURES_V3
 
 # A product table value: the PRODUCT_FEATURES values, then category id and brand (not model features).
 _PRICE = PRODUCT_FEATURES.index("price")
@@ -86,6 +91,7 @@ def features_for_visitor(input_items, neighbors, products, k=N_CANDIDATES):
     same_category_last / same_brand_last: 1 or 0 against the last input product, NaN if unknown;
     category_share / brand_share: share of the distinct known input products with the same value;
     price_ratio: candidate price / median price of the known input products.
+    n_input_products / n_input_events: distinct input products / input events (same for every candidate).
     Returns a dict: "candidate" and every name in ALL_FEATURES -> a list, one value per candidate.
     """
     ranked = candidates(input_items, neighbors, k=k)
@@ -113,6 +119,8 @@ def features_for_visitor(input_items, neighbors, products, k=N_CANDIDATES):
     for position, name in enumerate(PRODUCT_FEATURES):
         result[name] = [values[position] for values in stats]
     result.update(_match_features(input_items, stats, products))
+    result["n_input_products"] = [len(set(input_items))] * len(ranked)
+    result["n_input_events"] = [len(input_items)] * len(ranked)
     return result
 
 
@@ -160,7 +168,9 @@ def ranker_rows(cases, neighbors, products, k=N_CANDIDATES):
     # Compact arrays: 4 or 8 bytes per value instead of a Python object (about 25 million rows).
     columns = {"case": array("i"), "candidate": array("q")}
     for name in ALL_FEATURES:
-        columns[name] = array("i") if name in ("cf_rank", "cf_count") else array("f")
+        columns[name] = (
+            array("i") if name in ("cf_rank", "cf_count", *SESSION_FEATURES) else array("f")
+        )
     columns["label"] = array("b")
 
     for case, (input_items, answer) in enumerate(

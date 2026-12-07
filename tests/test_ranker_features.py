@@ -93,6 +93,14 @@ def test_unknown_last_product_gives_nan_last_features():
     assert same_values(result["price_ratio"], [15 / 300, 270 / 300])
 
 
+def test_session_features_count_distinct_products_and_events():
+    # 4 events, 3 distinct products (A is viewed twice)
+    result = features_for_visitor([1, 2, 1, 3], NEIGHBORS, PRODUCTS)
+
+    assert result["n_input_products"] == [3, 3, 3]
+    assert result["n_input_events"] == [4, 4, 4]
+
+
 def test_order_is_the_order_of_candidates():
     neighbors = {1: [(5, 0.3), (6, 0.9), (7, 0.1)], 2: [(7, 0.95), (1, 0.4)]}
 
