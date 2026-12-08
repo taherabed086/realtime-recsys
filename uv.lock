@@ -1921,16 +1921,14 @@ wheels = [
 name = "realtime-recsys"
 version = "0.0.1"
 source = { editable = "." }
+default-groups = ["dev", "train"]
 dependencies = [
     { name = "fastapi" },
-    { name = "implicit" },
     { name = "lightgbm" },
     { name = "loguru" },
     { name = "polars" },
     { name = "python-dotenv" },
     { name = "redis" },
-    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
-    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
     { name = "tqdm" },
     { name = "typer" },
     { name = "uvicorn" },
@@ -1949,18 +1947,20 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+train = [
+    { name = "implicit" },
+    { name = "torch", version = "2.14.1+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.165.2" },
-    { name = "implicit", specifier = ">=0.7.3" },
     { name = "lightgbm", specifier = ">=4.7.0" },
     { name = "loguru" },
     { name = "polars", specifier = ">=2.1.0" },
     { name = "python-dotenv" },
     { name = "redis", specifier = ">=8.2.0" },
-    { name = "torch", marker = "sys_platform != 'linux' and sys_platform != 'win32'", specifier = ">=2.14.1" },
-    { name = "torch", marker = "sys_platform == 'linux' or sys_platform == 'win32'", specifier = ">=2.14.1", index = "https://download.pytorch.org/whl/cu130" },
     { name = "tqdm" },
     { name = "typer" },
     { name = "uvicorn", specifier = ">=0.56.0" },
@@ -1978,6 +1978,11 @@ dev = [
     { name = "pyarrow", specifier = ">=26.0.0" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "ruff", specifier = ">=0.17.2" },
+]
+train = [
+    { name = "implicit", specifier = ">=0.7.3" },
+    { name = "torch", marker = "sys_platform != 'linux' and sys_platform != 'win32'", specifier = ">=2.14.1" },
+    { name = "torch", marker = "sys_platform == 'linux' or sys_platform == 'win32'", specifier = ">=2.14.1", index = "https://download.pytorch.org/whl/cu130" },
 ]
 
 [[package]]

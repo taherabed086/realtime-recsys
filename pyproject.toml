@@ -17,13 +17,11 @@ classifiers = [
 ]
 dependencies = [
     "fastapi>=0.165.2",
-    "implicit>=0.7.3",
     "lightgbm>=4.7.0",
     "loguru",
     "polars>=2.1.0",
     "python-dotenv",
     "redis>=8.2.0",
-    "torch>=2.14.1",
     "tqdm",
     "typer",
     "uvicorn>=0.56.0",
@@ -53,7 +51,16 @@ torch = [
   { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 
+[tool.uv]
+# Locally everything is installed; the service image installs only [project] dependencies (decision 0044).
+default-groups = ["dev", "train"]
+
 [dependency-groups]
+# Training and experiments only, never in the service image (decision 0044).
+train = [
+    "implicit>=0.7.3",
+    "torch>=2.14.1",
+]
 dev = [
     "fakeredis>=2.41.0",
     "httpx>=0.29.0",
