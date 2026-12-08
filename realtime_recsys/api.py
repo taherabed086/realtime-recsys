@@ -5,16 +5,19 @@ GET  /recommendations/{visitor_id} 10 products from the visitor's recent events
 GET  /health                       the service is up and its store answers
 
 Run locally: uv run uvicorn realtime_recsys.api:app --port 8000
+The events go to Redis when the environment variable REDIS_URL is set (for example
+redis://localhost:6379/0), otherwise to an in-memory store (one process only).
 """
 
 from contextlib import asynccontextmanager
+import os
 from typing import Literal
 
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
 from realtime_recsys.config import MODELS_DIR
-from realtime_recsys.event_store import InMemoryEventStore
+from realtime_recsys.event_store import InMemoryEventStore, RedisEventStore
 from realtime_recsys.recommender import Recommender
 
 
@@ -36,13 +39,18 @@ class Recommendations(BaseModel):
     items: list[Item]
 
 
+def default_store():
+    url = os.environ.get("REDIS_URL")
+    return RedisEventStore.from_url(url) if url else InMemoryEventStore()
+
+
 def create_app(recommender=None, store=None):
     """The app. Tests pass a small recommender and store; the real service loads models/ at start."""
 
     @asynccontextmanager
     async def lifespan(app):
         app.state.recommender = recommender or Recommender.from_directory(MODELS_DIR)
-        app.state.store = store or InMemoryEventStore()
+        app.state.store = store or default_store()
         yield
 
     app = FastAPI(title="realtime-recsys", lifespan=lifespan)
