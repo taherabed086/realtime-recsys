@@ -36,8 +36,8 @@ FEATURES_V3 = FEATURES_V2 + MATCH_FEATURES
 FEATURES_V4 = FEATURES_V3 + SESSION_FEATURES
 FEATURES_V5 = FEATURES_V3 + TRANSITION_FEATURES
 ALL_FEATURES = FEATURES_V4 + TRANSITION_FEATURES
-# The features of the final ranker: v4 added nothing (decision 0032).
-FINAL_FEATURES = FEATURES_V3
+# The features of the final ranker: v4 added nothing (decision 0032); v5 did (decision 0037).
+FINAL_FEATURES = FEATURES_V5
 
 # A product table value: the PRODUCT_FEATURES values, then category id and brand (not model features).
 _PRICE = PRODUCT_FEATURES.index("price")
