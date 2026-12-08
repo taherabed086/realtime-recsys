@@ -54,7 +54,7 @@ def check(artifacts, neighbors, transitions, products, test):
     ).iter_rows():
         dict_transitions.setdefault(product, {})[other] = score
 
-    for input_items in cases["input_items"]:
+    for input_items in cases["input_items"].to_list():
         expected = features_for_visitor(
             input_items, dict_neighbors, products, transitions=dict_transitions
         )
