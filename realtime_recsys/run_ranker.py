@@ -21,7 +21,7 @@ from realtime_recsys.metrics import ndcg_at_k, recall_at_k
 from realtime_recsys.ranker import answer_positions, split_cases, top_k_per_case, train_ranker
 from realtime_recsys.ranker_features import (
     FEATURES_V3,
-    FEATURES_V4,
+    FEATURES_V5,
     FINAL_FEATURES,
     keep_cases_with_answer,
     product_stats,
@@ -29,6 +29,7 @@ from realtime_recsys.ranker_features import (
 )
 from realtime_recsys.split import split_by_day
 from realtime_recsys.tracking import log_run
+from realtime_recsys.transitions import transition_table
 
 EXPERIMENT = "ranker"
 PREDICTIONS_PATH = PROCESSED_DATA_DIR / "val_predictions.parquet"
@@ -46,7 +47,9 @@ def rows_for(table_events, case_events, answer_types=("cart", "purchase")):
     cases = build_cases(case_events, answer_types)
     items = cases["input_items"].explode().unique()
     neighbors = to_neighbors(item_similarity(table_events, items=items, n_chunks=32))
-    return cases, ranker_rows(cases, neighbors, product_stats(table_events))
+    transitions = transition_table(table_events, items=items)
+    rows = ranker_rows(cases, neighbors, product_stats(table_events), transitions=transitions)
+    return cases, rows
 
 
 def evaluate_top(cases, top, k=10):
@@ -103,10 +106,10 @@ def main():
 
     # Step 5: train on the same rows; only the features or the objective change.
     # Each version adds one group of features (decision 0027); the objective is lambdarank (0029).
-    # Only the last two versions are trained (decision 0032); older results are in CLAUDE.md.
+    # Only the final version and the one being tried are trained; older results are in CLAUDE.md.
     runs = [
         ("v3", FEATURES_V3, "lambdarank"),
-        ("v4", FEATURES_V4, "lambdarank"),
+        ("v5", FEATURES_V5, "lambdarank"),
     ]
     for version, features, objective in runs:
         start = time.time()

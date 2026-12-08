@@ -101,6 +101,23 @@ def test_session_features_count_distinct_products_and_events():
     assert result["n_input_events"] == [4, 4, 4]
 
 
+def test_transition_features_match_hand_computed_values():
+    # After A (1): Y half the time, X a quarter. After C (3, the last): Z a quarter.
+    transitions = {1: {10: 0.5, 11: 0.25}, 3: {12: 0.25}}
+    result = features_for_visitor([1, 2, 3], NEIGHBORS, PRODUCTS, transitions=transitions)
+
+    # candidates Y, X, Z
+    assert result["trans_last"] == [0.0, 0.0, 0.25]
+    assert result["trans_max"] == [0.5, 0.25, 0.25]
+
+
+def test_no_transition_table_gives_zeros():
+    result = features_for_visitor([1, 2, 3], NEIGHBORS, PRODUCTS)
+
+    assert result["trans_last"] == [0.0, 0.0, 0.0]
+    assert result["trans_max"] == [0.0, 0.0, 0.0]
+
+
 def test_order_is_the_order_of_candidates():
     neighbors = {1: [(5, 0.3), (6, 0.9), (7, 0.1)], 2: [(7, 0.95), (1, 0.4)]}
 

@@ -25,15 +25,17 @@ MATCH_FEATURES = [
     "price_ratio",
 ]
 SESSION_FEATURES = ["n_input_products", "n_input_events"]
+TRANSITION_FEATURES = ["trans_last", "trans_max"]
 
 # Version 1: item-CF signals only (decision 0027). Version 2: + product features (decision 0030).
 # Version 3: + match between the visitor and the candidate (decision 0031).
-# Version 4: + session length (decision 0032).
+# Version 4: + session length (decision 0032). Version 5: v3 + sequential transitions.
 FEATURES_V1 = CF_FEATURES
 FEATURES_V2 = CF_FEATURES + PRODUCT_FEATURES
 FEATURES_V3 = FEATURES_V2 + MATCH_FEATURES
 FEATURES_V4 = FEATURES_V3 + SESSION_FEATURES
-ALL_FEATURES = FEATURES_V4
+FEATURES_V5 = FEATURES_V3 + TRANSITION_FEATURES
+ALL_FEATURES = FEATURES_V4 + TRANSITION_FEATURES
 # The features of the final ranker: v4 added nothing (decision 0032).
 FINAL_FEATURES = FEATURES_V3
 
@@ -78,7 +80,7 @@ def product_stats(events):
     return {row[0]: row[1:] for row in rows}
 
 
-def features_for_visitor(input_items, neighbors, products, k=N_CANDIDATES):
+def features_for_visitor(input_items, neighbors, products, k=N_CANDIDATES, transitions=None):
     """The candidates of one visitor and their features.
 
     cf_rank: position in the item-CF list (1 = first).
@@ -92,6 +94,8 @@ def features_for_visitor(input_items, neighbors, products, k=N_CANDIDATES):
     category_share / brand_share: share of the distinct known input products with the same value;
     price_ratio: candidate price / median price of the known input products.
     n_input_products / n_input_events: distinct input products / input events (same for every candidate).
+    trans_last: P(candidate viewed right after the last input product), from `transitions`
+    (transition_table); trans_max: the highest such probability from any input product; 0 if none.
     Returns a dict: "candidate" and every name in ALL_FEATURES -> a list, one value per candidate.
     """
     ranked = candidates(input_items, neighbors, k=k)
@@ -121,6 +125,12 @@ def features_for_visitor(input_items, neighbors, products, k=N_CANDIDATES):
     result.update(_match_features(input_items, stats, products))
     result["n_input_products"] = [len(set(input_items))] * len(ranked)
     result["n_input_events"] = [len(input_items)] * len(ranked)
+
+    transitions = transitions or {}
+    after_last = transitions.get(input_items[-1], {}) if input_items else {}
+    after_any = [transitions[p] for p in set(input_items) if p in transitions]
+    result["trans_last"] = [after_last.get(c, 0.0) for c in ranked]
+    result["trans_max"] = [max((t.get(c, 0.0) for t in after_any), default=0.0) for c in ranked]
     return result
 
 
@@ -156,7 +166,7 @@ def _match_features(input_items, candidate_stats, products):
     return result
 
 
-def ranker_rows(cases, neighbors, products, k=N_CANDIDATES):
+def ranker_rows(cases, neighbors, products, k=N_CANDIDATES, transitions=None):
     """The rows of all cases, for training and evaluation.
 
     cases needs the columns input_items and answer.
@@ -176,7 +186,9 @@ def ranker_rows(cases, neighbors, products, k=N_CANDIDATES):
     for case, (input_items, answer) in enumerate(
         cases.select("input_items", "answer").iter_rows()
     ):
-        values = features_for_visitor(input_items, neighbors, products, k=k)
+        values = features_for_visitor(
+            input_items, neighbors, products, k=k, transitions=transitions
+        )
         n = len(values["candidate"])
         columns["case"].extend([case] * n)
         columns["label"].extend([int(c == answer) for c in values["candidate"]])
