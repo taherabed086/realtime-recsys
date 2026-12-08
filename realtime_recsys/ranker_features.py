@@ -47,13 +47,24 @@ _UNKNOWN_PRODUCT = (math.nan,) * len(PRODUCT_FEATURES) + (None, None)
 
 
 def product_stats(events):
+    """product_frame as a dict: product id -> tuple of the PRODUCT_FEATURES values, category id, brand."""
+    return product_dict(product_frame(events))
+
+
+def product_dict(frame):
+    """A product_frame (built now or loaded from a file) as the dict the features read."""
+    rows = frame.select("product_id", *PRODUCT_FEATURES, "category_id", "brand").iter_rows()
+    return {row[0]: row[1:] for row in rows}
+
+
+def product_frame(events):
     """Product features from the table events (decision 0030).
 
     events needs the columns event_time, event_type, product_id, price, category_id, brand.
     Counts are divided by the number of days in events, so a 10-day and a 17-day table give
     comparable values. cart_rate = (carts + purchases) / views, NaN when there are no views.
     price is the median price. brand is the most frequent non-empty brand, None if never known.
-    Returns a dict: product id -> tuple of the PRODUCT_FEATURES values, then category id and brand.
+    Returns the columns product_id, the PRODUCT_FEATURES, category_id and brand.
     """
     n_days = events["event_time"].dt.date().n_unique()
     event = pl.col("event_type")
@@ -76,8 +87,7 @@ def product_stats(events):
             .otherwise(math.nan),
         )
     )
-    rows = stats.select("product_id", *PRODUCT_FEATURES, "category_id", "brand").iter_rows()
-    return {row[0]: row[1:] for row in rows}
+    return stats.select("product_id", *PRODUCT_FEATURES, "category_id", "brand")
 
 
 def features_for_visitor(input_items, neighbors, products, k=N_CANDIDATES, transitions=None):

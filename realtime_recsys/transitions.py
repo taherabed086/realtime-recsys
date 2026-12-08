@@ -9,6 +9,15 @@ N_TRANSITIONS = 500  # next products kept for each product, like the neighbor ta
 
 
 def transition_table(events, items=None, top_n=N_TRANSITIONS):
+    """transition_frame as a dict: product A -> dict(product B -> probability)."""
+    result = {}
+    frame = transition_frame(events, items, top_n)
+    for product, other, p in frame.iter_rows():
+        result.setdefault(product, {})[other] = p
+    return result
+
+
+def transition_frame(events, items=None, top_n=N_TRANSITIONS):
     """P(next product = B | product A), from the given (table) events.
 
     events needs the columns user_session, event_time, product_id.
@@ -16,7 +25,8 @@ def transition_table(events, items=None, top_n=N_TRANSITIONS):
     (A, A, B becomes A, B); each pair of neighbors A -> B is one transition.
     P(B | A) = transitions A -> B / all transitions that start at A.
     items: if given, only transitions that start at these products are kept (saves memory).
-    Returns a dict: product A -> dict(product B -> probability), at most top_n per A.
+    Returns the columns product_id (A), other_id (B), score (the probability), at most top_n rows per A,
+    the same columns as item_similarity.
     """
     session = "user_session"
     steps = (
@@ -29,15 +39,12 @@ def transition_table(events, items=None, top_n=N_TRANSITIONS):
     if items is not None:
         steps = steps.filter(pl.col("product_id").is_in(items.implode()))
 
-    table = (
+    return (
         steps.group_by("product_id", "next_id")
         .agg(n=pl.len())
         .with_columns(p=pl.col("n") / pl.col("n").sum().over("product_id"))
         .sort(["product_id", "p", "next_id"], descending=[False, True, False])
         .group_by("product_id", maintain_order=True)
         .head(top_n)
+        .select("product_id", other_id="next_id", score="p")
     )
-    result = {}
-    for product, other, p in table.select("product_id", "next_id", "p").iter_rows():
-        result.setdefault(product, {})[other] = p
-    return result
