@@ -137,8 +137,8 @@ What becomes easier, what becomes harder, what we must remember.
 5. **Candidate retrieval:** measured by Recall@300 (decision 0022). ALS tried and rejected; item-CF (500 neighbors) is the retriever. Two-tower delayed until after the ranker (decision 0023), kept only if it adds value at the same budget; FAISS only if a vector model enters the system. Done: candidates come from `candidates()` in `realtime_recsys/item_cf.py`.
 6. **Ranking:** LightGBM with features computed by shared code in `realtime_recsys/` (avoid training-serving skew). Done: lambdarank with `FINAL_FEATURES` (version 3), validation Recall@10 0.5002 against 0.4242 for item-CF.
 7. **Rules, full evaluation, ablations, error analysis.** All experiments tracked in MLflow. Done: test Recall@10 0.5137 (v3); final features v5 (validation 0.5108); no business rule.
-8. **Serving:** FastAPI + Redis + Docker. <- current phase
-9. **Load testing:** event replay simulator + Locust; measure p50/p99 latency and throughput.
+8. **Serving:** FastAPI + Redis + Docker. Done: `docker compose up` (api + redis), in-process p99 4.8 ms, 98 tests, CI green (the image is built locally only, models/ is not in git).
+9. **Load testing:** event replay simulator + Locust; measure p50/p99 latency and throughput. <- current phase
 10. **Deployment and monitoring:** cloud VM, CI/CD, latency/error dashboard.
 11. **Demo store:** Streamlit UI calling the deployed API.
 12. **Documentation:** README with problem, architecture diagram, results, latency numbers, demo link.
