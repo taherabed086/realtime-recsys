@@ -120,6 +120,11 @@ What becomes easier, what becomes harder, what we must remember.
 - Test days, once (step d, decision 0036, `run_test.py`, MLflow "test"): validated recipe shifted by 7 days (training cases 18-24 with tables 1-17; test cases 25-31 with tables 1-24; 227 trees). Test Recall@10 / NDCG@10 (64,838 cases): popularity 0.1031 / 0.0537; item-CF 0.4354 / 0.2460; item-CF order 0.4359 / 0.2462; ranker v3 0.5137 / 0.3154. Purchase-only (46,596 cases): popularity 0.0946 / 0.0502; item-CF 0.4333 / 0.2453; ranker v3 0.5004 / 0.3047. Gain over item-CF +0.078 (validation +0.076). The test days are used up.
 - Version 5 (decision 0037, after the test): + trans_last, trans_max (sequential transitions, `realtime_recsys/transitions.py`). Validation 0.5108 / 0.3153 (444 trees) against v3 0.5002 / 0.3056; trans_max 62% of the gain. FINAL_FEATURES = FEATURES_V5 (17 features). Purchase-only validation: v5 0.5069 / 0.3118 (v3 0.4957 / 0.3017). `val_predictions.parquet` now holds v5. The test number above belongs to v3; v5 is a validation result only.
 
+### Facts found in phase 8
+- Artifacts (decision 0038): `export_artifacts.py` trains v5 with the 0036 recipe (337 trees) and writes `models/` (not in git): ranker.txt 1.1 MB, neighbors.parquet 205 MB (34,172,930 pairs, 152,607 products, 500 per product), transitions.parquet 15 MB (5,540,648 pairs), products.parquet 2 MB (156,383 products), popular.parquet (1,000 products), metadata.json. Tables from days 1-24. Loaded as compact numpy arrays (`realtime_recsys/artifacts.py`, about 500 MB in memory); checked identical to the dict version on 1,000 test-day visitors.
+- Fallback (decision 0039): free places filled with popular products (days 1-24), each item has `source` "ranker" or "popular". Validation: 0.31% of cases have no candidate, 0.38% fewer than 10.
+- `Recommender` (`realtime_recsys/recommender.py`): features cast to float32 like the training rows; same top 10 as `top_k_per_case`. In-process latency (`run_latency.py`, 2,000 test-day visitors): p50 1.8 ms, p95 3.2 ms, p99 4.8 ms (features p99 3.5 ms, model p99 1.5 ms); 0.60% of lists use popular fill.
+
 ## Phases (strict order)
 
 0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. Done.
