@@ -16,6 +16,7 @@ import numpy as np
 import polars as pl
 
 from realtime_recsys.artifacts import load_artifacts, save_artifacts
+from realtime_recsys.baselines import popular_items
 from realtime_recsys.cases import build_cases
 from realtime_recsys.config import MODELS_DIR, PROCESSED_DATA_DIR
 from realtime_recsys.item_cf import N_NEIGHBORS, item_similarity, to_neighbors
@@ -32,6 +33,7 @@ from realtime_recsys.tracking import git_commit
 from realtime_recsys.transitions import N_TRANSITIONS, transition_frame
 
 N_CHECK = 1000  # test-day visitors used to check the saved tables
+N_POPULAR = 1000  # popular products kept for the fallback (decision 0039)
 
 
 def same(a, b):
@@ -99,6 +101,8 @@ def main():
     neighbors = item_similarity(before_test, top_n=N_NEIGHBORS, n_chunks=32)
     transitions = transition_frame(before_test)
     products = product_frame(before_test)
+    # Fallback list (decision 0039): the popularity baseline of decision 0017, from days 1-24.
+    popular = popular_items(before_test, ["view", "cart", "purchase"], k=N_POPULAR)
     print(
         f"tables: {neighbors.height:,} neighbor pairs, {transitions.height:,} transitions, "
         f"{products.height:,} products, {time.time() - start:.0f}s"
@@ -111,9 +115,10 @@ def main():
         "table_days": "1-24",
         "n_neighbors": N_NEIGHBORS,
         "n_transitions": N_TRANSITIONS,
+        "n_popular": N_POPULAR,
         "git_commit": git_commit(),
     }
-    save_artifacts(MODELS_DIR, model, neighbors, transitions, products, metadata)
+    save_artifacts(MODELS_DIR, model, neighbors, transitions, products, popular, metadata)
     print(f"saved to {MODELS_DIR}")
 
     start = time.time()

@@ -17,6 +17,7 @@ MODEL_FILE = "ranker.txt"
 NEIGHBORS_FILE = "neighbors.parquet"
 TRANSITIONS_FILE = "transitions.parquet"
 PRODUCTS_FILE = "products.parquet"
+POPULAR_FILE = "popular.parquet"
 METADATA_FILE = "metadata.json"
 
 
@@ -76,13 +77,14 @@ class TransitionTable(_PairTable):
         return dict(pairs)
 
 
-def save_artifacts(directory, model, neighbors, transitions, products, metadata):
-    """Write the model, the three tables (frames) and the metadata to `directory`."""
+def save_artifacts(directory, model, neighbors, transitions, products, popular, metadata):
+    """Write the model, the three tables (frames), the popular list and the metadata to `directory`."""
     directory.mkdir(parents=True, exist_ok=True)
     model.save_model(directory / MODEL_FILE)
     neighbors.write_parquet(directory / NEIGHBORS_FILE)
     transitions.write_parquet(directory / TRANSITIONS_FILE)
     products.write_parquet(directory / PRODUCTS_FILE)
+    pl.DataFrame({"product_id": popular}).write_parquet(directory / POPULAR_FILE)
     (directory / METADATA_FILE).write_text(json.dumps(metadata, indent=2))
 
 
@@ -90,9 +92,11 @@ def load_artifacts(directory):
     """Read what save_artifacts wrote.
 
     Returns a dict: model (lightgbm Booster), neighbors (NeighborTable), transitions (TransitionTable),
-    products (dict, as product_stats gives it), metadata (dict, with the feature names).
+    products (dict, as product_stats gives it), popular (list of product ids, most popular first),
+    metadata (dict, with the feature names).
     """
     return {
+        "popular": pl.read_parquet(directory / POPULAR_FILE)["product_id"].to_list(),
         "model": lgb.Booster(model_file=str(directory / MODEL_FILE)),
         "neighbors": NeighborTable(pl.read_parquet(directory / NEIGHBORS_FILE)),
         "transitions": TransitionTable(pl.read_parquet(directory / TRANSITIONS_FILE)),

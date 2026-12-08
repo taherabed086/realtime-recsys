@@ -77,9 +77,10 @@ def test_save_and_load_round_trip(tmp_path):
         }
     )
 
-    save_artifacts(tmp_path, model, PAIRS, PAIRS, products, {"features": ["a", "b"]})
+    save_artifacts(tmp_path, model, PAIRS, PAIRS, products, [7, 5, 9], {"features": ["a", "b"]})
     loaded = load_artifacts(tmp_path)
 
+    assert loaded["popular"] == [7, 5, 9]
     assert np.allclose(loaded["model"].predict(x), model.predict(x))
     assert loaded["neighbors"].get(1) == [(11, 0.5), (10, 0.25)]
     assert loaded["transitions"][3] == {10: 0.5, 12: 0.125}
