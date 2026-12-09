@@ -195,3 +195,5 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+# Load test CSV results (numbers that matter go to the decision records)
+/reports/loadtest/

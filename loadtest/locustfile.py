@@ -5,18 +5,21 @@ sends POST /events and GET /recommendations, waiting 1-3 seconds between clicks.
 new one with a new id.
 
 Needs data/processed/replay_sessions.json (uv run python -m realtime_recsys.build_replay) and a running service.
-Run, for example:
-  uv run locust -f loadtest/locustfile.py --host http://localhost:8000 --headless -u 50 -r 10 -t 2m
+Run it inside Docker, not from Windows (decision 0046), for example 50 visitors for 2 minutes:
+  docker compose --profile loadtest run --rm loadtest -u 50 -r 10 -t 2m
 """
 
 import json
+import os
 from pathlib import Path
 import random
 import uuid
 
 from locust import HttpUser, between, task
 
-REPLAY_PATH = Path(__file__).resolve().parents[1] / "data" / "processed" / "replay_sessions.json"
+# In the loadtest container (decision 0046) the file is mounted elsewhere and REPLAY_PATH says where.
+DEFAULT_PATH = Path(__file__).resolve().parents[1] / "data" / "processed" / "replay_sessions.json"
+REPLAY_PATH = Path(os.environ.get("REPLAY_PATH", DEFAULT_PATH))
 SESSIONS = json.loads(REPLAY_PATH.read_text())
 
 

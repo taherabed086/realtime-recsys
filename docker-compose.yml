@@ -23,3 +23,30 @@ services:
       redis:
         condition: service_healthy
     restart: unless-stopped
+
+  # Load test (decisions 0045, 0046): runs only when asked, on the same network as the api.
+  #   docker compose --profile loadtest run --rm loadtest -u 50 -r 10 -t 2m
+  # Results (CSV) go to reports/loadtest/.
+  loadtest:
+    image: locustio/locust:2.48.0
+    profiles: ["loadtest"]
+    volumes:
+      - ./loadtest:/mnt/locust:ro
+      - ./data/processed/replay_sessions.json:/mnt/data/replay_sessions.json:ro
+      - ./reports/loadtest:/mnt/results
+    environment:
+      REPLAY_PATH: /mnt/data/replay_sessions.json
+    entrypoint:
+      - locust
+      - -f
+      - /mnt/locust/locustfile.py
+      - --host
+      - http://api:8000
+      - --headless
+      - --only-summary
+      - --csv
+      - /mnt/results/run
+    command: ["-u", "10", "-r", "5", "-t", "20s"]
+    depends_on:
+      api:
+        condition: service_healthy
