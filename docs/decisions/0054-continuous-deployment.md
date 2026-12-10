@@ -39,3 +39,9 @@ The weak point (a key in GitHub) is reduced:
   (about 12 s), acceptable for a demo.
 - `models/` is still copied by hand after a re-export (decision 0051).
 - If the instance is recreated, the IP and the host key in the workflow change.
+- The secret `DEPLOY_SSH_KEY` holds the private key as one base64 line. Pasted as
+  seven lines it arrived broken twice (a browser submits CRLF line ends, and a
+  paste can be cut); one line cannot be changed that way. The workflow prints the
+  key's public fingerprint so a wrong secret is visible at once.
+- Bootstrap: the forced command runs `scripts/deploy.sh` from the server's copy,
+  so a new server needs one manual `git pull` before the first automatic deploy.
