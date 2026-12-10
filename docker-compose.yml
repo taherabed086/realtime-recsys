@@ -54,6 +54,25 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Demo store (decisions 0058-0060), served at /store by caddy. It reads the catalog
+  # (data/store/catalog.parquet, built by realtime_recsys.catalog) and talks to the api only.
+  store:
+    build:
+      context: .
+      dockerfile: store/Dockerfile
+    image: realtime-recsys-store:latest
+    profiles: ["public"]
+    environment:
+      API_URL: http://api:8000
+      CATALOG_PATH: /data/catalog.parquet
+    volumes:
+      - ./data/store:/data:ro
+    mem_limit: 512m
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
   # Monitoring (decision 0055): Prometheus keeps the api's /metrics, Grafana draws them.
   #   docker compose --profile monitoring up -d
   # Grafana is reached through an ssh tunnel only:
