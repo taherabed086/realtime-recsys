@@ -38,7 +38,8 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          # Browsers submit pasted secrets with CRLF line ends; ssh refuses such a key.
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           # The server's host key, pinned so the runner cannot be sent to an impostor.
           echo "80.225.71.193 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILIatU9bciSgwHB9Rh6vVOGiwayoEKju7XaVc/5yjgp/" > ~/.ssh/known_hosts
