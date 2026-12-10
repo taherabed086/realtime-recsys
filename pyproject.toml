@@ -20,6 +20,7 @@ dependencies = [
     "lightgbm>=4.7.0",
     "loguru",
     "polars>=2.1.0",
+    "prometheus-client>=0.26.0",
     "python-dotenv",
     "redis>=8.2.0",
     "tqdm",

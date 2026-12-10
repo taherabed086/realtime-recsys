@@ -3,6 +3,7 @@
 POST /events                       record what a visitor did
 GET  /recommendations/{visitor_id} 10 products from the visitor's recent events
 GET  /health                       the service is up and its store answers
+GET  /metrics                      numbers for Prometheus (decision 0055; not public)
 
 Run locally: uv run uvicorn realtime_recsys.api:app --port 8000
 The events go to Redis when the environment variable REDIS_URL is set (for example
@@ -18,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from realtime_recsys.config import MODELS_DIR
 from realtime_recsys.event_store import InMemoryEventStore, RedisEventStore
+from realtime_recsys.monitoring import Metrics
 from realtime_recsys.recommender import Recommender
 
 
@@ -54,24 +56,30 @@ def create_app(recommender=None, store=None):
         yield
 
     app = FastAPI(title="realtime-recsys", lifespan=lifespan)
+    metrics = Metrics()
+    app.middleware("http")(metrics.middleware)
 
     @app.post("/events", status_code=204)
     def add_event(event: Event):
         app.state.store.add(event.visitor_id, event.product_id, event.event_type)
+        metrics.events.labels(event.event_type).inc()
 
     @app.get("/recommendations/{visitor_id}", response_model=Recommendations)
     def recommendations(visitor_id: str, k: int = 10):
         k = max(1, min(k, 50))
         items = app.state.store.recent(visitor_id)
-        return {
-            "visitor_id": visitor_id,
-            "n_events": len(items),
-            "items": app.state.recommender.recommend(items, k=k),
-        }
+        recommended = app.state.recommender.recommend(items, k=k)
+        for item in recommended:
+            metrics.items.labels(item["source"]).inc()
+        return {"visitor_id": visitor_id, "n_events": len(items), "items": recommended}
 
     @app.get("/health")
     def health():
         return {"status": "ok", "store": app.state.store.ping()}
+
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus_metrics():
+        return metrics.response()
 
     return app
 
