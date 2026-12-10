@@ -1,0 +1,26 @@
+name: Uptime
+
+# Outside health check (decision 0057): monitoring on the server cannot report the
+# server's own death. A failed run makes GitHub send an email.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the public endpoint
+        run: |
+          # Three tries 20 s apart, so a restart during a deploy is not an alarm.
+          # "store": true also catches a stopped Redis.
+          for i in 1 2 3; do
+            body=$(curl -fsS --max-time 10 https://realtime-recsys.duckdns.org/health) \
+              && echo "$body" | grep -q '"store":true' \
+              && { echo "$body"; exit 0; }
+            sleep 20
+          done
+          echo "health check failed: ${body:-no answer}" >&2
+          exit 1
