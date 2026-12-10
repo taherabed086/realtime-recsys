@@ -156,8 +156,8 @@ What becomes easier, what becomes harder, what we must remember.
 7. **Rules, full evaluation, ablations, error analysis.** All experiments tracked in MLflow. Done: test Recall@10 0.5137 (v3); final features v5 (validation 0.5108); no business rule.
 8. **Serving:** FastAPI + Redis + Docker. Done: `docker compose up` (api + redis), in-process p99 4.8 ms, 98 tests, CI green (the image is built locally only, models/ is not in git).
 9. **Load testing:** event replay simulator + Locust; measure p50/p99 latency and throughput. Done: on 1 CPU / 2 GB, capacity about 227 requests/s (GET p99 66 ms), saturation about 310 requests/s, no failures.
-10. **Deployment and monitoring:** cloud VM, CI/CD, latency/error dashboard. <- current phase
-11. **Demo store:** Streamlit UI calling the deployed API.
+10. **Deployment and monitoring:** cloud VM, CI/CD, latency/error dashboard. Done: Oracle Always Free (2 OCPU / 6 GB, Jeddah), https://realtime-recsys.duckdns.org through Caddy, deploy from GitHub Actions after the checks, Prometheus + Grafana (ssh tunnel), outside health check every 15 minutes; capacity on the server at least 89.5 requests/s (GET p99 63 ms), public GET p50 10 ms / p99 34 ms at light load.
+11. **Demo store:** Streamlit UI calling the deployed API. <- current phase
 12. **Documentation:** README with problem, architecture diagram, results, latency numbers, demo link.
 
 Do not move to the next phase until the current one meets its exit criteria and I confirm.
