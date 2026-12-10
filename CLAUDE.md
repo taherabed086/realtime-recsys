@@ -127,6 +127,11 @@ What becomes easier, what becomes harder, what we must remember.
 - API (decisions 0040, 0041): `realtime_recsys/api.py` (POST /events, GET /recommendations/{visitor_id}, GET /health); events in Redis (`RedisEventStore`, last 50 per visitor, 30-minute expiry) when REDIS_URL is set, else in memory. Tests use fakeredis (decision 0042).
 - Docker (decisions 0042-0044): Docker Desktop 29.10.1 (per-user, WSL 2; needed `wsl --install --no-distribution` and a restart). `Dockerfile` (python:3.12-slim, libgomp1, uv 0.13.13, `uv sync --frozen --no-default-groups`, models/ inside), `docker-compose.yml` (api + redis:8.12, no persistence). Image layers about 870 MB (Docker shows 1.32 GB); the first build was 2.9 GB because of the uv cache and a recursive chown. `docker compose up`: ready in 6 s, api uses about 650 MB of memory, redis about 21 MB.
 
+### Facts found in phase 9
+- Replay load test (decisions 0045-0048): `realtime_recsys/build_replay.py` (20,000 real test-day sessions, median 2 events), `loadtest/locustfile.py` (Locust 2.48.0; each visitor: first page, then POST /events + GET /recommendations per event, 1-3 s apart), run in Docker with `docker compose --profile loadtest run --rm loadtest -u N -t 2m`.
+- From Windows, POST /events took 42.6 ms (p50) against 0.9 ms from another container: Docker Desktop's Windows-to-WSL 2 forwarding adds about 40 ms to requests with a body (decision 0046). Never report latency measured from Windows.
+- With the api limited to 1 CPU / 2 GB: no failure up to 800 visitors. Capacity (GET p99 < 100 ms, decision 0048) about 227 requests/s (250 visitors, GET p50 5 ms, p99 66 ms), about 113 clicks/s. At 200 visitors: 181 requests/s, GET p99 39 ms. Saturation about 310 requests/s (about 3.2 ms CPU per request); then latency grows (p99 2.3 s at 800 visitors). Memory 615-710 MB; Redis under 4% CPU; Locust about 20% CPU.
+
 ## Phases (strict order)
 
 0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. Done.
