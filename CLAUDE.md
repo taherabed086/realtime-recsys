@@ -151,6 +151,11 @@ un_ranker.py trains only v3 and v4 (about 10 minutes).
 - Page design (decision 0060): browse 12 popular products of a chosen category, 10 recommendations on the right, View / Add to cart, random visitor id and "New visitor". Code in `store/app.py`, `store/Dockerfile`; 4 AppTest tests in `tests/test_store.py` (108 tests in total).
 - Tested in a real browser on the live site: clicks go through HTTPS, Caddy and the WebSocket, and the recommendations follow them. Amazon pictures rejected (different products); a clearer page postponed. Known limits: no product names or pictures in the data, about 4 of 10 recommendations visible on screen.
 
+### Facts found in phase 12
+- README in layers (decision 0061): the top for a quick reader (one sentence, demo link, test Recall@10 table, latency), then sections for engineers (data and evaluation, models, serving, load testing, deployment and monitoring, limits, how to run, layout); details are links to `docs/decisions/` (62 records), not copies.
+- Architecture diagram in Mermaid inside the README (decision 0062), rendered by GitHub; checked by the student.
+- The README states that the test number (0.5137) belongs to ranker v3 and that the served v5 is better on validation only. No Grafana screenshot (the student's choice).
+
 ## Phases (strict order)
 
 0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. Done.
@@ -165,7 +170,7 @@ un_ranker.py trains only v3 and v4 (about 10 minutes).
 9. **Load testing:** event replay simulator + Locust; measure p50/p99 latency and throughput. Done: on 1 CPU / 2 GB, capacity about 227 requests/s (GET p99 66 ms), saturation about 310 requests/s, no failures.
 10. **Deployment and monitoring:** cloud VM, CI/CD, latency/error dashboard. Done: Oracle Always Free (2 OCPU / 6 GB, Jeddah), https://realtime-recsys.duckdns.org through Caddy, deploy from GitHub Actions after the checks, Prometheus + Grafana (ssh tunnel), outside health check every 15 minutes; capacity on the server at least 89.5 requests/s (GET p99 63 ms), public GET p50 10 ms / p99 34 ms at light load.
 11. **Demo store:** Streamlit UI calling the deployed API. Done: https://realtime-recsys.duckdns.org (redirects to /store/), category browsing, recommendations update after each click, tested in a real browser.
-12. **Documentation:** README with problem, architecture diagram, results, latency numbers, demo link. <- current phase
+12. **Documentation:** README with problem, architecture diagram, results, latency numbers, demo link. Done: layered README with a Mermaid diagram and links to the decision records. All phases are complete.
 
 Do not move to the next phase until the current one meets its exit criteria and I confirm.
 
