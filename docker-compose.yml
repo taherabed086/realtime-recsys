@@ -11,6 +11,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+    # Without it Redis stayed down after the server rebooted (the api answered
+    # with popular products only, health showed "store": false).
+    restart: unless-stopped
 
   api:
     build: .
