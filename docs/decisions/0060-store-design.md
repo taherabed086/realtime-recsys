@@ -40,3 +40,16 @@ real-time behaviour obvious.
 ## Consequences
 - The store calls only `POST /events` and `GET /recommendations/{visitor_id}`.
 - The store reads `data/store/catalog.parquet` (decision 0059).
+
+## Review after the browser test (2026-12-10)
+The live store worked in a real browser through HTTPS and Caddy: clicks reach the
+api and the list changes. Two follow-ups were considered and not done:
+- Pictures from Amazon data (for example Amazon Reviews 2023): rejected. Amazon
+  products are not REES46 products, so a picture matched by brand, category and
+  price would show a different product; rebuilding on Amazon data would replace
+  click sessions (view, cart, purchase to the second) with reviews, and the
+  project is built on sessions.
+- A clearer page (a compact list showing all 10, a "new" mark on items that
+  entered after the last click, a "recently viewed" strip): postponed by the
+  student's choice. Known limits for the README: no product names or pictures in
+  the data, and only about 4 of the 10 recommendations fit on screen.

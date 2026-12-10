@@ -105,7 +105,8 @@ What becomes easier, what becomes harder, what we must remember.
 - Version 2 (decision 0030: + views_per_day, carts_per_day, purchases_per_day, cart_rate, median price, from the table days; no raw category or brand): lambdarank 0.4879 / 0.2932 (310 trees), binary 0.4636 / 0.2613 (check only; lambdarank stays). Version 1 repeated exactly. Gain over item-CF order: +0.063 Recall@10.
 - In v2, cf_rank has 65% of the gain, cf_last 10%, purchases_per_day and cart_rate 6% each.
 - Version 3 (decision 0031: + same_category_last, category_share, same_brand_last, brand_share, price_ratio): lambdarank 0.5002 / 0.3056 (319 trees), +0.012 Recall@10 over v2, +0.075 over item-CF order. `run_ranker.py` now takes about 10 minutes (features computed in Python for about 49 million rows).
-- Version 4 (decision 0032: + n_input_products, n_input_events): 0.5011 / 0.3047, no real change (0% of the gain), so not kept. Final features = version 3 (FINAL_FEATURES, 15 features): validation Recall@10 0.5002, NDCG@10 0.3056. un_ranker.py trains only v3 and v4 (about 10 minutes).
+- Version 4 (decision 0032: + n_input_products, n_input_events): 0.5011 / 0.3047, no real change (0% of the gain), so not kept. Final features = version 3 (FINAL_FEATURES, 15 features): validation Recall@10 0.5002, NDCG@10 0.3056. 
+un_ranker.py trains only v3 and v4 (about 10 minutes).
 
 ### Facts found in phase 7
 - MLflow 3.18.0, local (decision 0033): default store is `mlflow.db` (SQLite) in the project folder, not `mlruns` as the docs page says. Helper in `realtime_recsys/tracking.py`; numbers used in decisions must come from runs without `-dirty`.
@@ -144,6 +145,12 @@ What becomes easier, what becomes harder, what we must remember.
 - Idle reclamation (decision 0056): the free A1 quota is 2 OCPU / 12 GB (decision 0050 had 4 / 24 from memory, corrected). Oracle may reclaim an instance idle for 7 days (CPU p95, network and memory all under 20%); at 12 GB memory use was 13.7%. Memory reduced to 6 GB: 25.9% used after a reboot.
 - A reboot showed Redis had no restart policy (the api fell back to popular products, `"store": false`); fixed, and a second reboot brought all five services back alone.
 
+### Facts found in phase 11
+- The store runs on the same server behind Caddy (decision 0058): https://realtime-recsys.duckdns.org/ redirects to `/store/`; Streamlit 1.68.0 with `--server.baseUrlPath store`, profile `public`, image 869 MB, about 56 MiB of memory when idle, `mem_limit 512m`.
+- The store reads its own catalog (decision 0059, hydration): the api returns product ids, `data/store/catalog.parquet` (built by `realtime_recsys/catalog.py`, days 1-24, not in git, copied with scp) gives brand, category, median price and `n_events`. 156,383 products; 44.3% have a category name, 73.7% a brand; 125 categories, 120 with at least 12 products.
+- Page design (decision 0060): browse 12 popular products of a chosen category, 10 recommendations on the right, View / Add to cart, random visitor id and "New visitor". Code in `store/app.py`, `store/Dockerfile`; 4 AppTest tests in `tests/test_store.py` (108 tests in total).
+- Tested in a real browser on the live site: clicks go through HTTPS, Caddy and the WebSocket, and the recommendations follow them. Amazon pictures rejected (different products); a clearer page postponed. Known limits: no product names or pictures in the data, about 4 of 10 recommendations visible on screen.
+
 ## Phases (strict order)
 
 0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. Done.
@@ -157,8 +164,8 @@ What becomes easier, what becomes harder, what we must remember.
 8. **Serving:** FastAPI + Redis + Docker. Done: `docker compose up` (api + redis), in-process p99 4.8 ms, 98 tests, CI green (the image is built locally only, models/ is not in git).
 9. **Load testing:** event replay simulator + Locust; measure p50/p99 latency and throughput. Done: on 1 CPU / 2 GB, capacity about 227 requests/s (GET p99 66 ms), saturation about 310 requests/s, no failures.
 10. **Deployment and monitoring:** cloud VM, CI/CD, latency/error dashboard. Done: Oracle Always Free (2 OCPU / 6 GB, Jeddah), https://realtime-recsys.duckdns.org through Caddy, deploy from GitHub Actions after the checks, Prometheus + Grafana (ssh tunnel), outside health check every 15 minutes; capacity on the server at least 89.5 requests/s (GET p99 63 ms), public GET p50 10 ms / p99 34 ms at light load.
-11. **Demo store:** Streamlit UI calling the deployed API. <- current phase
-12. **Documentation:** README with problem, architecture diagram, results, latency numbers, demo link.
+11. **Demo store:** Streamlit UI calling the deployed API. Done: https://realtime-recsys.duckdns.org (redirects to /store/), category browsing, recommendations update after each click, tested in a real browser.
+12. **Documentation:** README with problem, architecture diagram, results, latency numbers, demo link. <- current phase
 
 Do not move to the next phase until the current one meets its exit criteria and I confirm.
 
