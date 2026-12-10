@@ -41,6 +41,8 @@ jobs:
           # Browsers submit pasted secrets with CRLF line ends; ssh refuses such a key.
           printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          # The fingerprint is public; it shows which key the secret holds.
+          ssh-keygen -lf ~/.ssh/deploy_key || { echo "DEPLOY_SSH_KEY is not a valid private key" >&2; exit 1; }
           # The server's host key, pinned so the runner cannot be sent to an impostor.
           echo "80.225.71.193 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILIatU9bciSgwHB9Rh6vVOGiwayoEKju7XaVc/5yjgp/" > ~/.ssh/known_hosts
           # The key is a forced command on the server: it can only run scripts/deploy.sh.
