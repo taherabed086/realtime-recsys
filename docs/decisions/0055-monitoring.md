@@ -37,5 +37,12 @@ middleware, one fewer dependency, and full control of the labels.
   by the raw path: one label value per visitor would grow without limit.
 - `/metrics` is not public: Caddy answers 404 for it; Prometheus reads it from
   `api:8000` directly.
+- Access to Grafana: an ssh tunnel only (port 3000 published on 127.0.0.1), the
+  same key we already trust; nothing new faces the internet. Options weighed: a
+  public login page behind Caddy (exposed to password guessing, needs constant
+  updates) and a public read-only dashboard (impressive for a demo, but the same
+  risks plus public numbers). Screenshots go in the README instead.
+- The dashboard is a JSON file provisioned from git (dashboards as code), so a new
+  server gets it without clicking.
 - Monitoring on the same server cannot report the server's own death; an outside
   check of `/health` (for example a scheduled GitHub Actions job) covers that.

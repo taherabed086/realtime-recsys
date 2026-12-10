@@ -12,6 +12,7 @@ from prometheus_client import (
     CollectorRegistry,
     Counter,
     Histogram,
+    ProcessCollector,
     generate_latest,
 )
 from starlette.requests import Request
@@ -24,6 +25,8 @@ LATENCY_BUCKETS = (0.0025, 0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 1.0,
 class Metrics:
     def __init__(self):
         self.registry = CollectorRegistry()
+        # Memory and CPU of this process (process_resident_memory_bytes, ...); Linux only.
+        ProcessCollector(registry=self.registry)
         self.requests = Counter(
             "http_requests",
             "HTTP requests by method, route template and status code.",

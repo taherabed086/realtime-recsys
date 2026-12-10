@@ -1,0 +1,9 @@
+apiVersion: 1
+
+# Dashboards are files in git (dashboards as code): a new server gets the same ones.
+providers:
+  - name: realtime-recsys
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards
