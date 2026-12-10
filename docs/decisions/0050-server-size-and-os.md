@@ -3,9 +3,14 @@
 - Status: accepted
 - Date: 2026-12-10
 
+> Correction (2026-12-10): the official Always Free page gives "the first 1,500
+> OCPU hours and 9,000 GB hours per month", equivalent to 2 OCPUs and 12 GB, not
+> 4 and 24 as written below from memory. 2 OCPU / 12 GB was the whole free quota,
+> not half. Memory was later reduced to 6 GB (decision 0056).
+
 ## Problem
 Oracle Cloud Always Free gives up to 4 Ampere A1 OCPUs (1 OCPU = 1 Arm core) and
-24 GB of memory, split as we like. We need one server for the api, Redis and,
+24 GB of memory, split as we like (wrong, see the correction above). We need one server for the api, Redis and,
 later, monitoring. Too small and the services fight for the CPU, so the numbers
 measured on the server cannot be compared with the load test (decision 0047: the
 api had 1 CPU). We also need an operating system to install Docker on.
