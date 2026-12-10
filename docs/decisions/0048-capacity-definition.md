@@ -44,6 +44,26 @@ and latency grows with the load, none is refused. Locust used about 20% of a CPU
 Each level ran once: p99 is noisy (225 visitors gave 78 ms, 250 gave 66 ms), so the capacity is about 230 requests/s,
 not an exact figure.
 
+## Result on the Oracle server (2026-12-10)
+Same ramp on the deployed server (decisions 0050-0052: Ampere A1, api limited to 1 core and 5 GB, Locust on the
+same server inside the Docker network, hitting api:8000 directly, not through Caddy; no request failed):
+
+| visitors | requests/s | GET p50 | GET p95 | GET p99 | POST p99 | api CPU | under 100 ms? |
+|---|---|---|---|---|---|---|---|
+| 50 | 45.3 | 9 | 20 | 31 | 14 | 44% | yes |
+| 100 | 89.5 | 9 | 25 | 63 | 26 | 46% | yes |
+| 200 | 174.7 | 32 | 190 | 270 | 160 | 90% | no |
+| 250 | 190.7 | 240 | 500 | 580 | 370 | 103% | no |
+| 300 | 193.5 | 550 | 800 | 890 | 540 | 103% | no |
+| 400 | 190.8 | 1300 | 1600 | 1800 | 1000 | 101% | no |
+
+Capacity is at least 89.5 requests/s (100 visitors, GET p99 63 ms) and below 175 requests/s (200 visitors);
+the exact point between them was not measured, because the demo store will stay far below either. Saturation at
+about 192 requests/s, so about 5.2 ms of CPU per request against 3.2 ms on the laptop: one Ampere A1 core is about
+1.6 times slower than a laptop core for this work. Memory stayed at 633-661 MiB and Redis under 2% CPU, so the CPU
+is again the only limit. Using the second core (two uvicorn workers) would roughly double it, at the cost of a
+second copy of the models in memory; not needed for a demo.
+
 ## Consequences
 - The ramp continues above 200 visitors until GET p99 passes 100 ms or requests fail.
 - Locust runs as one process on the same machine; its CPU is watched, so that its own limit is not taken for the

@@ -132,6 +132,14 @@ What becomes easier, what becomes harder, what we must remember.
 - From Windows, POST /events took 42.6 ms (p50) against 0.9 ms from another container: Docker Desktop's Windows-to-WSL 2 forwarding adds about 40 ms to requests with a body (decision 0046). Never report latency measured from Windows.
 - With the api limited to 1 CPU / 2 GB: no failure up to 800 visitors. Capacity (GET p99 < 100 ms, decision 0048) about 227 requests/s (250 visitors, GET p50 5 ms, p99 66 ms), about 113 clicks/s. At 200 visitors: 181 requests/s, GET p99 39 ms. Saturation about 310 requests/s (about 3.2 ms CPU per request); then latency grows (p99 2.3 s at 800 visitors). Memory 615-710 MB; Redis under 4% CPU; Locust about 20% CPU.
 
+### Facts found in phase 10
+- Oracle Cloud Always Free (decision 0049), home region Saudi Arabia West (Jeddah). Instance VM.Standard.A1.Flex, 2 OCPU / 12 GB, Ubuntu 24.04 aarch64, 45 GB disk (decision 0050). Public IP 80.225.71.193 (ephemeral; the console wizard could not assign it with a new VCN, it was added afterwards on the VNIC). SSH: `ssh -i ~/.ssh/oracle-recsys.key ubuntu@80.225.71.193` (key outside the project, never in git).
+- Docker 29.10.1 and Compose v5.8.1 on the server (official apt repository). The image is built on the server (decision 0051): `git clone` + `models/` copied with `scp` (222 MB in 16 s, sha256 checked).
+- Model loading peaks at about 3.7 GB (cgroup memory.peak 3,693 MiB) then settles at about 620 MiB. With `mem_limit: 2g` the api was OOM-killed in a loop on the server; it worked on the laptop only because Docker Desktop has swap. `mem_limit: 5g` (decision 0052).
+- Public access (decision 0053): https://realtime-recsys.duckdns.org through Caddy 2.11.9 (`docker compose --profile public up -d`, `.env` with DOMAIN on the server). Let's Encrypt certificate obtained automatically; http redirects to https (308). Port 8000 published on 127.0.0.1 only, because Docker-published ports bypass the host's iptables. Oracle Security List opens 22, 80, 443. duckdns.org is in the Public Suffix List (own Let's Encrypt limit); sslip.io is not.
+- Server differences found: no swap (above), and bind mounts keep host permissions (the Locust container could not write to `reports/loadtest` until it was made writable).
+- Load test on the server (same ramp, Locust on the server, api:8000 directly, no failures): 100 visitors 89.5 requests/s, GET p50 9 ms / p99 63 ms; 200 visitors 174.7 requests/s, GET p99 270 ms. Capacity at least 89.5 requests/s; saturation about 192 requests/s (about 5.2 ms CPU per request, an A1 core is about 1.6 times slower than the laptop). Memory 633-661 MiB.
+
 ## Phases (strict order)
 
 0. **Project setup:** template, uv, ruff, pre-commit, pytest, GitHub Actions. Done.
