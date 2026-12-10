@@ -20,7 +20,7 @@ services:
     environment:
       REDIS_URL: redis://redis:6379/0
     # One CPU as in the load test (decision 0047). Loading the models peaks
-    # near 3.7 GB before settling near 1.1 GB, so 2 GB only worked with swap
+    # near 3.7 GB before settling near 620 MB, so 2 GB only worked with swap
     # (decision 0052).
     cpus: 1
     mem_limit: 5g
