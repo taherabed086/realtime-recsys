@@ -38,11 +38,13 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
           install -m 700 -d ~/.ssh
-          # Browsers submit pasted secrets with CRLF line ends; ssh refuses such a key.
-          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          # The secret holds the private key encoded as one base64 line, so pasting
+          # it in a browser cannot change its line ends; spaces and newlines are dropped.
+          printf '%s' "$DEPLOY_SSH_KEY" | tr -d ' \r\n' | base64 -d > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          # The fingerprint is public; it shows which key the secret holds.
-          ssh-keygen -lf ~/.ssh/deploy_key || { echo "DEPLOY_SSH_KEY is not a valid private key" >&2; exit 1; }
+          # Deriving the public key proves the secret is a valid private key;
+          # the fingerprint is public and shows which key it is.
+          ssh-keygen -y -f ~/.ssh/deploy_key | ssh-keygen -lf - || { echo "DEPLOY_SSH_KEY is not a valid private key" >&2; exit 1; }
           # The server's host key, pinned so the runner cannot be sent to an impostor.
           echo "80.225.71.193 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILIatU9bciSgwHB9Rh6vVOGiwayoEKju7XaVc/5yjgp/" > ~/.ssh/known_hosts
           # The key is a forced command on the server: it can only run scripts/deploy.sh.
