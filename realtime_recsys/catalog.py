@@ -28,12 +28,15 @@ def most_frequent(events: pl.DataFrame, column: str) -> pl.DataFrame:
 
 
 def build_catalog(events: pl.DataFrame) -> pl.DataFrame:
-    """One row per product: product_id, category_code, brand (null when never known), price (median)."""
-    prices = events.group_by("product_id").agg(pl.col("price").median())
+    """One row per product: product_id, category_code, brand (null when never known), price (median),
+    n_events (all its events, so the store can show the most popular products of a category first)."""
+    per_product = events.group_by("product_id").agg(
+        pl.col("price").median(), pl.len().cast(pl.Int64).alias("n_events")
+    )
     return (
-        prices.join(most_frequent(events, "category_code"), on="product_id", how="left")
+        per_product.join(most_frequent(events, "category_code"), on="product_id", how="left")
         .join(most_frequent(events, "brand"), on="product_id", how="left")
-        .select("product_id", "category_code", "brand", "price")
+        .select("product_id", "category_code", "brand", "price", "n_events")
         .sort("product_id")
     )
 
