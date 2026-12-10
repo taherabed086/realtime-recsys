@@ -15,8 +15,10 @@ services:
   api:
     build: .
     image: realtime-recsys:latest
+    # Only this machine can reach port 8000; the internet goes through caddy.
+    # (Docker-published ports bypass the host's iptables rules.)
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       REDIS_URL: redis://redis:6379/0
     # One CPU as in the load test (decision 0047). Loading the models peaks
@@ -26,6 +28,26 @@ services:
     mem_limit: 5g
     depends_on:
       redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Public HTTPS in front of the api (decision 0053), on the server only:
+  #   echo DOMAIN=realtime-recsys.duckdns.org > .env
+  #   docker compose --profile public up -d --build
+  caddy:
+    image: caddy:2.11.9
+    profiles: ["public"]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
         condition: service_healthy
     restart: unless-stopped
 
@@ -55,3 +77,8 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+# Caddy keeps its certificates here, so restarts do not ask Let's Encrypt again.
+volumes:
+  caddy_data:
+  caddy_config:
